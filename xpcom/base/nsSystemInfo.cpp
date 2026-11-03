@@ -18,6 +18,7 @@
 #include "mozilla/dom/Promise.h"
 #include "mozilla/glean/XpcomMetrics.h"
 #include "nsAppRunner.h"
+#include "nsPrintfCString.h"
 #include "prio.h"
 #include "prsystem.h"
 
@@ -36,6 +37,7 @@
 #  include "WinUtils.h"
 #  include "base/scoped_handle_win.h"
 #  include "mozilla/DynamicallyLinkedFunctionPtr.h"
+#  include "mozilla/NativeNt.h"
 #  include "mozilla/NotNull.h"
 #  include "mozilla/WindowsVersion.h"
 #  include "nsAppDirectoryServiceDefs.h"
@@ -1526,6 +1528,21 @@ static bool GetLibStdCxxVersion(nsCString& aVersion) {
 }
 #endif
 
+#ifdef XP_WIN
+static bool GetWindowsKernelVersion(nsACString& aVersion, nsACString& aBuild) {
+  // Read the loaded module's resource without compatibility-version APIs.
+  mozilla::nt::PEHeaders headers(GetModuleHandleW(L"ntdll.dll"));
+  uint64_t version;
+  if (!headers || !headers.GetVersionInfo(version)) {
+    return false;
+  }
+  aVersion = nsPrintfCString("%u.%u", unsigned((version >> 48) & 0xffff),
+                             unsigned((version >> 32) & 0xffff));
+  aBuild = nsPrintfCString("%u", unsigned((version >> 16) & 0xffff));
+  return true;
+}
+#endif
+
 nsresult nsSystemInfo::Init() {
   // check that it is called from the main thread on all platforms.
   MOZ_ASSERT(NS_IsMainThread());
@@ -1552,6 +1569,14 @@ nsresult nsSystemInfo::Init() {
       NS_WARNING("PR_GetSystemInfo failed");
     }
   }
+
+#ifdef XP_WIN
+  nsAutoCString kernelVersion, kernelBuild;
+  if (GetWindowsKernelVersion(kernelVersion, kernelBuild)) {
+    MOZ_TRY(SetPropertyAsACString(u"kernelVersion"_ns, kernelVersion));
+    MOZ_TRY(SetPropertyAsACString(u"kernelBuild"_ns, kernelBuild));
+  }
+#endif
 
   SetPropertyAsBool(u"isPackagedApp"_ns, false);
 

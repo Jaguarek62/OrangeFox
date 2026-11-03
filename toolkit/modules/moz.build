@@ -217,6 +217,7 @@ EXTRA_JS_MODULES += [
     "URLKeywordStopWords.sys.mjs",
     "UrlUtils.sys.mjs",
     "WebChannel.sys.mjs",
+    "WindowsCodecSupport.sys.mjs",
 ]
 
 MOZ_SRC_FILES += [

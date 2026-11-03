@@ -1,0 +1,40 @@
+﻿OrangeFox 0.1 Beta - test Windows 8/8.1 a Windows 10 x64, R5, 3. 11. 2026
+
+R5 pridava vychozi tmavy Orangium, cestinu podle jazyka Windows, jednoduchou
+novou kartu bez reklam/AI a vysvetleni misto nefunkcni instalace kodeku ze Store.
+Webova kompatibilita a Gecko zustavaji na verzi 161. Predchozi profil muze mit
+vlastni vyber jazyka a motivu; nove vychozi hodnoty overuj take v novem profilu.
+Podrobnosti jsou v Diagnostika/ORANGEFOX-01-BETA.md.
+
+Revize 4 doplňuje instalátor, vlastní registrace, nativní Default Programs,
+Shell připínání a původní WinRT notifikace. Viz INTEGRACE-CTI-ME.txt.
+Zachovává spojení karet a ovládání okna do jedné řady a oranžové
+akcenty světlého i tmavého motivu a hlásí skutečnou verzi Windows NT.
+DirectComposition zkouší podle dostupných COM rozhraní a operací zařízení.
+Funkční hardwarový D3D11 HWND compositor, WebRender a GPU sandbox zůstávají.
+
+1. Rozbal CELÝ ZIP do NOVÉ zapisovatelné složky. Nepřepisuj běžící starý build.
+2. Spusť Spustit-test.cmd. Otevře about:8support s odděleným test-profile.
+3. Stiskni „Run GPU test and save to Desktop“. Přibližně šest sekund nech okno
+   i kartu viditelné. Provede se WebGL 1/2 a kontrola správnosti pixelů.
+4. Pošli nový OrangeFox-8support-*.json ze systémové Plochy. Obsahuje i konkrétní
+   výsledky DirectComposition a skutečnou/kompatibilní verzi systému.
+
+Při problému s novou prezentací zavři OrangeFox a zkus Spustit-test-HWND.cmd.
+Použije vlastní profil a původní hardwarovou HWND cestu. Nevypíná WebRender
+ani GPU sandbox. Pošli i JSON z tohoto běhu. Volitelný Spustit-test-Device2.cmd
+zkouší starší továrnu DirectComposition ve třetím samostatném profilu.
+
+Pokud je stránka bílá, použij Spustit-diagnostiku.cmd, zkus načíst web,
+prohlížeč zavři a pošli results. Při pádu během GPU testu pošli i neúplný JSON.
+Při chybě loaderu pošli přesný text včetně názvu DLL/procedury.
+
+Balíček obsahuje MSVC runtime a app-local UCRT; systémové DLL se nepřepisují.
+Samotný orangefox.exe nestačí. Nic se automaticky neodesílá. Během testu
+vyzkoušej změnu velikosti, maximalizaci, fullscreen a návrat ze spánku.
+
+R3 report z notebooku již potvrdil nativní Device2 DirectComposition,
+hardwarový WebRender a WebGL na Intelu se skutečným Windows 8.1.
+Nové instalační a Shell změny R4 potřebují samostatný test na notebooku.
+NVIDIA 920M uvedená jako druhý adaptér zatím nebyla potvrzená jako aktivní.
+FPS jsou orientační a test nepotvrzuje hardwarové dekódování videa.

@@ -23,10 +23,12 @@
 #include "mozilla/Logging.h"
 #include "mozilla/Services.h"
 #include "mozilla/WidgetUtils.h"
+#include "mozilla/WindowsVersion.h"
 #include "mozilla/dom/Promise.h"
 #include "mozilla/mscom/COMWrappers.h"
 #include "mozilla/mscom/Utils.h"
 #include "mozilla/widget/WinRegistry.h"
+#include "mozilla/widget/WinTaskbar.h"
 #include "nsAppRunner.h"
 #include "nsCOMPtr.h"
 #include "nsComponentManagerUtils.h"
@@ -87,6 +89,14 @@ nsresult ToastNotification::Init() {
 }
 
 bool ToastNotification::EnsureAumidRegistered() {
+  if (!IsWindows10BuildOrLater(10240)) {
+    nsAutoString aumid;
+    if (!WinTaskbar::GetAppUserModelID(aumid)) {
+      return false;
+    }
+    mAumid.emplace(aumid);
+    return true;
+  }
   // Check if this is an MSIX install, app identity is provided by the package
   // so no registration is necessary.
   if (AssignIfMsixAumid(mAumid)) {
@@ -494,6 +504,7 @@ ToastNotification::ShowAlertWithCallbacks(nsIAlertNotification* aAlert,
 NS_IMETHODIMP
 ToastNotification::GetXmlStringForWindowsAlert(nsIAlertNotification* aAlert,
                                                const nsAString& aWindowsTag,
+                                               bool aForceLegacyTemplate,
                                                nsAString& aString) {
   NS_ENSURE_ARG(aAlert);
 
@@ -547,7 +558,7 @@ ToastNotification::GetXmlStringForWindowsAlert(nsIAlertNotification* aAlert,
   nsAutoString imageURL;
   MOZ_TRY(aAlert->GetImageURL(imageURL));
 
-  return handler->CreateToastXmlString(imageURL, aString);
+  return handler->CreateToastXmlString(imageURL, aString, aForceLegacyTemplate);
 }
 
 // Verifies that the tag recieved associates to a notification created during

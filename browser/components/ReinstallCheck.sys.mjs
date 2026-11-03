@@ -29,12 +29,12 @@ function readAndClearUninstalledValue() {
   if (updateChannel) {
     let uninstalledValue = lazy.WindowsRegistry.readRegKey(
       Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
-      "Software\\Mozilla\\Firefox",
+      `Software\\Mozilla\\${Services.appinfo.name}`,
       `Uninstalled-${updateChannel}`
     );
     let removalSuccessful = lazy.WindowsRegistry.removeRegKey(
       Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
-      "Software\\Mozilla\\Firefox",
+      `Software\\Mozilla\\${Services.appinfo.name}`,
       `Uninstalled-${updateChannel}`
     );
     return removalSuccessful && uninstalledValue == "True";

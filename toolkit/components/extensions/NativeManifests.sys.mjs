@@ -22,7 +22,10 @@ const TYPES = {
 const NATIVE_MANIFEST_SCHEMA =
   "chrome://extensions/content/schemas/native_manifest.json";
 
-const REGPATH = "Software\\Mozilla";
+const REGPATH =
+  AppConstants.MOZ_APP_NAME === "orangefox"
+    ? "Software\\OrangeFox"
+    : "Software\\Mozilla";
 
 export var NativeManifests = {
   _initializePromise: null,

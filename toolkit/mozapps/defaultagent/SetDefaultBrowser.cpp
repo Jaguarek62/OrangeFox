@@ -444,8 +444,10 @@ nsresult SetDefaultBrowserUserChoice(
   }
 
   nsTArray<nsString> browserDefaults = {
-      u"https"_ns, u"FirefoxURL"_ns,  u"http"_ns, u"FirefoxURL"_ns,
-      u".html"_ns, u"FirefoxHTML"_ns, u".htm"_ns, u"FirefoxHTML"_ns};
+      u"https"_ns, u"" MOZ_APP_BASENAME u"URL"_ns,
+      u"http"_ns,  u"" MOZ_APP_BASENAME u"URL"_ns,
+      u".html"_ns, u"" MOZ_APP_BASENAME u"HTML"_ns,
+      u".htm"_ns,  u"" MOZ_APP_BASENAME u"HTML"_ns};
 
   browserDefaults.AppendElements(aExtraFileExtensions);
 
@@ -762,6 +764,9 @@ function Set-DefaultHandlerRegistry($Association, $Path, $ProgID, $Hash, $RegRen
 nsresult SetDefaultExtensionHandlersUserChoiceImpl(
     const wchar_t* aAumi, const wchar_t* const aSid, const bool aRegRename,
     const nsTArray<nsString>& aFileExtensions) {
+  if (!IsWindows10BuildOrLater(10240)) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
   UINT32 pfnLen = 0;
   bool inMsix =
       GetCurrentPackageFullName(&pfnLen, nullptr) != APPMODEL_ERROR_NO_PACKAGE;

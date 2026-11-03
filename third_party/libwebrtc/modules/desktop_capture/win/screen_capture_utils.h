@@ -22,11 +22,11 @@
 #if defined(WEBRTC_WIN)
 // Forward declare HMONITOR in a windows.h compatible way so that we can avoid
 // including windows.h.
-#define WEBRTC_DECLARE_HANDLE(name) \
-  struct name##__;                  \
-  typedef struct name##__* name
+#  define WEBRTC_DECLARE_HANDLE(name) \
+    struct name##__;                  \
+    typedef struct name##__* name
 WEBRTC_DECLARE_HANDLE(HMONITOR);
-#undef WEBRTC_DECLARE_HANDLE
+#  undef WEBRTC_DECLARE_HANDLE
 #endif
 
 namespace webrtc {
@@ -59,6 +59,8 @@ DesktopRect GetMonitorRect(HMONITOR monitor);
 // Returns the DPI for the specified monitor. On failure, returns the system DPI
 // or the Windows default DPI (96x96) if the system DPI can't be retrieved.
 DesktopVector GetDpiForMonitor(HMONITOR monitor);
+
+std::optional<float> GetScaleFactorForMonitor(HMONITOR monitor);
 
 // Returns true if `screen` is a valid screen. The screen device key is
 // returned through `device_key` if the screen is valid. The device key can be

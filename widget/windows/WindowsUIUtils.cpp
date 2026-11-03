@@ -842,7 +842,8 @@ static Result<Ok, nsresult> AddShareEventListeners(
   ComPtr<IDataPackage3> spDataPackage3;
 
   if (FAILED(aDataPackage.As(&spDataPackage3))) {
-    return Err(NS_ERROR_FAILURE);
+    aPromiseHolder->Resolve(true, __func__);
+    return Ok();
   }
 
   auto completedCallback =
@@ -899,7 +900,6 @@ RefPtr<SharePromise> WindowsUIUtils::Share(nsAutoString aTitle,
 
     if (FAILED(pArgs->get_Request(&spDataRequest)) ||
         FAILED(spDataRequest->get_Data(&spDataPackage)) ||
-        FAILED(spDataPackage.As(&spDataPackage2)) ||
         FAILED(spDataPackage->get_Properties(&spDataPackageProperties))) {
       promiseHolder->Reject(NS_ERROR_FAILURE, __func__);
       return E_FAIL;
@@ -940,9 +940,15 @@ RefPtr<SharePromise> WindowsUIUtils::Share(nsAutoString aTitle,
           HStringReference(RuntimeClass_Windows_Foundation_Uri).Get(),
           &uriFactory);
 
-      if (FAILED(hr) ||
-          FAILED(uriFactory->CreateUri(wUrl.unwrap().get(), &uri)) ||
-          FAILED(spDataPackage2->SetWebLink(uri.Get()))) {
+      if (SUCCEEDED(hr)) {
+        hr = uriFactory->CreateUri(wUrl.unwrap().get(), &uri);
+      }
+      if (SUCCEEDED(hr)) {
+        hr = SUCCEEDED(spDataPackage.As(&spDataPackage2))
+                 ? spDataPackage2->SetWebLink(uri.Get())
+                 : spDataPackage->SetUri(uri.Get());
+      }
+      if (FAILED(hr)) {
         promiseHolder->Reject(NS_ERROR_FAILURE, __func__);
         return E_FAIL;
       }

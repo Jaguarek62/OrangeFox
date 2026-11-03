@@ -146,6 +146,7 @@ MOZ_SRC_FILES += [
 ]
 
 for var in (
+    "MOZ_APP_BASENAME",
     "MOZ_APP_DISPLAYNAME",
     "MOZ_APP_NAME",
     "MOZ_APP_VERSION",

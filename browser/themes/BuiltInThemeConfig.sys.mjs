@@ -20,6 +20,8 @@
  *   non-native appearance. See Document.forceNonNativeTheme and the
  *   (-moz-native-theme) media query.
  */
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 export const BuiltInThemeConfig = new Map([
   [
     "firefox-compact-light@mozilla.org",
@@ -45,3 +47,11 @@ export const BuiltInThemeConfig = new Map([
     },
   ],
 ]);
+
+if (AppConstants.MOZ_APP_NAME === "orangefox") {
+  BuiltInThemeConfig.set("orangium@orangefox.org", {
+    version: "0.1.0",
+    path: "resource://builtin-themes/orangium/",
+    inApp: true,
+  });
+}

@@ -145,7 +145,7 @@ class DCLayerTree {
                        HWND aHwnd, IDCompositionDevice2* aCompositionDevice);
   ~DCLayerTree();
 
-  void SetDefaultSwapChain(IDXGISwapChain1* aSwapChain);
+  bool SetDefaultSwapChain(IDXGISwapChain1* aSwapChain);
   void MaybeUpdateDebug();
   void MaybeCommit();
   void WaitForCommitCompletion();
@@ -217,6 +217,7 @@ class DCLayerTree {
 
  protected:
   bool Initialize(HWND aHwnd, nsACString& aError);
+  bool ProbeNativeSurfaces();
   bool InitializeVideoOverlaySupport();
   bool MaybeUpdateDebugCounter();
   bool MaybeUpdateDebugVisualRedrawRegions();
@@ -229,6 +230,7 @@ class DCLayerTree {
   layers::OverlayInfo GetOverlayInfo();
 
   bool mUseLayerCompositor = false;
+  bool mDefaultSwapChainAttached = false;
   bool mEnableAsyncScreenshot = false;
   bool mEnableAsyncScreenshotInNextFrame = false;
   int mAsyncScreenshotLastFrameUsed = 0;

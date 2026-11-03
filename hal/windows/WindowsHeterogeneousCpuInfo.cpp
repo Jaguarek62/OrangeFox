@@ -4,6 +4,7 @@
 
 #include "Hal.h"
 #include "HalTypes.h"
+#include "mozilla/DynamicallyLinkedFunctionPtr.h"
 #include "nsTArray.h"
 
 #include <windows.h>
@@ -11,8 +12,15 @@
 namespace mozilla::hal_impl {
 
 static mozilla::Maybe<hal::HeterogeneousCpuInfo> CreateHeterogeneousCpuInfo() {
-  ULONG returnedLength;
-  GetSystemCpuSetInformation(NULL, 0, &returnedLength, NULL, 0);
+  static const StaticDynamicallyLinkedFunctionPtr<
+      decltype(&::GetSystemCpuSetInformation)>
+      getSystemCpuSetInformation(L"kernel32.dll", "GetSystemCpuSetInformation");
+  if (!getSystemCpuSetInformation) {
+    return Nothing();
+  }
+
+  ULONG returnedLength = 0;
+  getSystemCpuSetInformation(nullptr, 0, &returnedLength, nullptr, 0);
 
   if (!returnedLength) {
     return Nothing();
@@ -22,9 +30,9 @@ static mozilla::Maybe<hal::HeterogeneousCpuInfo> CreateHeterogeneousCpuInfo() {
 
   cpuSets.SetLength(returnedLength);
 
-  if (!GetSystemCpuSetInformation(
+  if (!getSystemCpuSetInformation(
           reinterpret_cast<SYSTEM_CPU_SET_INFORMATION*>(cpuSets.Elements()),
-          returnedLength, &returnedLength, NULL, 0)) {
+          returnedLength, &returnedLength, nullptr, 0)) {
     return Nothing();
   }
 

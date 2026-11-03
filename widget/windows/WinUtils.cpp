@@ -18,6 +18,7 @@
 #include "imgITools.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/ClearOnShutdown.h"
+#include "mozilla/DynamicallyLinkedFunctionPtr.h"
 #include "mozilla/Logging.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ProfilerThreadSleep.h"
@@ -245,10 +246,16 @@ double WinUtils::SystemScaleFactor() { return SystemDPI() / 96.0; }
 
 /* static */
 float WinUtils::MonitorDPI(HMONITOR aMonitor) {
-  UINT dpiX, dpiY = 96;
-  GetDpiForMonitor(aMonitor ? aMonitor : GetPrimaryMonitor(), MDT_EFFECTIVE_DPI,
-                   &dpiX, &dpiY);
-  return dpiY;
+  static const StaticDynamicallyLinkedFunctionPtr<decltype(&::GetDpiForMonitor)>
+      getMonitorDpi(L"shcore.dll", "GetDpiForMonitor");
+  UINT dpiX = 0, dpiY = 0;
+  if (getMonitorDpi &&
+      SUCCEEDED(getMonitorDpi(aMonitor ? aMonitor : GetPrimaryMonitor(),
+                              MDT_EFFECTIVE_DPI, &dpiX, &dpiY)) &&
+      dpiY > 0) {
+    return dpiY;
+  }
+  return SystemDPI();
 }
 
 /* static */

@@ -3,6 +3,14 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 browser.jar:
 %  content browser %content/browser/ contentaccessible=yes
+%  resource orangefox-newtab %content/browser/
+
+        content/browser/about8Support.html            (content/about8Support.html)
+        content/browser/about8Support.mjs             (content/about8Support.mjs)
+        content/browser/about8Support.css             (content/about8Support.css)
+        content/browser/orangefoxNewTab.html           (content/orangefoxNewTab.html)
+        content/browser/orangefoxNewTab.css            (content/orangefoxNewTab.css)
+        content/browser/orangefoxNewTab.mjs            (content/orangefoxNewTab.mjs)
 
         content/browser/aboutDialog-appUpdater.js     (content/aboutDialog-appUpdater.js)
 *       content/browser/aboutDialog.xhtml                    (content/aboutDialog.xhtml)

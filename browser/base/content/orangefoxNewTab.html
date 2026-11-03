@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src chrome:; style-src chrome:; img-src chrome:; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-l10n-id="orangefox-newtab-title"></title>
+    <link rel="icon" href="chrome://branding/content/icon32.png" />
+    <link rel="localization" href="branding/brand.ftl" />
+    <link rel="localization" href="browser/orangefox.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/orangefoxNewTab.css"
+    />
+    <script
+      type="module"
+      src="chrome://browser/content/orangefoxNewTab.mjs"
+    ></script>
+  </head>
+  <body data-background="orangium">
+    <main>
+      <form id="search-form" role="search">
+        <img
+          class="search-logo"
+          src="chrome://branding/content/icon32.png"
+          alt=""
+        />
+        <input
+          id="search"
+          type="search"
+          autocomplete="off"
+          maxlength="4096"
+          data-l10n-id="orangefox-newtab-search"
+        />
+        <button
+          id="search-submit"
+          type="submit"
+          data-l10n-id="orangefox-newtab-search-button"
+        >
+          →
+        </button>
+      </form>
+      <section data-l10n-id="orangefox-newtab-shortcuts">
+        <ul id="shortcuts"></ul>
+        <button
+          id="add-shortcut"
+          class="add-shortcut"
+          data-l10n-id="orangefox-newtab-add-shortcut"
+        ></button>
+      </section>
+      <p id="status" role="status" hidden></p>
+    </main>
+    <footer>
+      <small data-l10n-id="orangefox-newtab-watermark"></small>
+      <button
+        id="background-settings"
+        data-l10n-id="orangefox-newtab-background-button"
+      ></button>
+    </footer>
+    <dialog id="background-dialog" aria-labelledby="background-title">
+      <form method="dialog">
+        <h2
+          id="background-title"
+          data-l10n-id="orangefox-newtab-background-title"
+        ></h2>
+        <fieldset>
+          <legend
+            class="sr-only"
+            data-l10n-id="orangefox-newtab-background-title"
+          ></legend>
+          <label
+            ><input type="radio" name="background" value="orangium" /><span
+              class="swatch orangium"
+            ></span
+            ><span data-l10n-id="orangefox-newtab-background-orangium"></span
+          ></label>
+          <label
+            ><input type="radio" name="background" value="plain" /><span
+              class="swatch plain"
+            ></span
+            ><span data-l10n-id="orangefox-newtab-background-plain"></span
+          ></label>
+          <label
+            ><input type="radio" name="background" value="copper" /><span
+              class="swatch copper"
+            ></span
+            ><span data-l10n-id="orangefox-newtab-background-copper"></span
+          ></label>
+        </fieldset>
+        <div class="dialog-buttons">
+          <button data-l10n-id="orangefox-newtab-done"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="shortcut-dialog" aria-labelledby="shortcut-title">
+      <form id="shortcut-form">
+        <h2
+          id="shortcut-title"
+          data-l10n-id="orangefox-newtab-add-shortcut"
+        ></h2>
+        <label
+          for="shortcut-name"
+          data-l10n-id="orangefox-newtab-shortcut-name"
+        ></label>
+        <input id="shortcut-name" maxlength="200" type="text" />
+        <label
+          for="shortcut-url"
+          data-l10n-id="orangefox-newtab-shortcut-url"
+        ></label>
+        <input
+          id="shortcut-url"
+          maxlength="2048"
+          type="url"
+          placeholder="https://"
+          required
+        />
+        <p
+          id="shortcut-error"
+          role="alert"
+          data-l10n-id="orangefox-newtab-shortcut-error"
+          hidden
+        ></p>
+        <div class="dialog-buttons">
+          <button
+            id="shortcut-cancel"
+            type="button"
+            data-l10n-id="orangefox-newtab-cancel"
+          ></button>
+          <button
+            type="submit"
+            class="primary"
+            data-l10n-id="orangefox-newtab-save"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

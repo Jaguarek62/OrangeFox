@@ -9,6 +9,22 @@
 !include postupdate_helper.nsh
 !include control_utils.nsh
 
+!macro RemoveOrangeFoxBridgeHost HOST
+  ReadRegStr $0 HKCU "Software\Google\Chrome\NativeMessagingHosts\${HOST}" "OrangeFoxInstallDirectory"
+  ${If} $0 == "$INSTDIR"
+    DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\${HOST}"
+  ${EndIf}
+!macroend
+
+!macro RemoveOrangeFoxBridgeHosts
+  Push $0
+  !insertmacro RemoveOrangeFoxBridgeHost "org.orangefox.orangefox_bridge_nmh"
+  !insertmacro RemoveOrangeFoxBridgeHost "org.orangefox.orangefox_bridge_nmh_nightly"
+  !insertmacro RemoveOrangeFoxBridgeHost "org.orangefox.orangefox_bridge_nmh_dev"
+  !insertmacro RemoveOrangeFoxBridgeHost "org.orangefox.orangefox_bridge_nmh_esr"
+  Pop $0
+!macroend
+
 ; Update the last modified time on the Start Menu shortcut, so that its icon
 ; gets refreshed. Should be called on Win8+ after UpdateShortcutBranding.
 !macro TouchStartMenuShortcut
@@ -254,11 +270,6 @@ FunctionEnd
 !define RemoveDefaultBrowserAgentShortcut "!insertmacro RemoveDefaultBrowserAgentShortcut"
 
 !macro AddAssociationIfNoneExist FILE_TYPE KEY
-  ClearErrors
-  EnumRegKey $7 HKCR "${FILE_TYPE}" 0
-  ${If} ${Errors}
-    WriteRegStr SHCTX "SOFTWARE\Classes\${FILE_TYPE}"  "" ${KEY}
-  ${EndIf}
   WriteRegStr SHCTX "SOFTWARE\Classes\${FILE_TYPE}\OpenWithProgids" ${KEY} ""
 !macroend
 !define AddAssociationIfNoneExist "!insertmacro AddAssociationIfNoneExist"
@@ -280,68 +291,36 @@ FunctionEnd
   StrCpy $0 "SOFTWARE\Classes"
   StrCpy $2 "$\"$8$\" -osint -url $\"%1$\""
 
-  ; Associate the file handlers with FirefoxHTML, if they aren't already.
-  ReadRegStr $6 SHCTX "$0\.htm" ""
-  ${WordFind} "$6" "-" "+1{" $6
-  ${If} "$6" != "FirefoxHTML"
-    WriteRegStr SHCTX "$0\.htm"   "" "FirefoxHTML$5"
-  ${EndIf}
-
-  ReadRegStr $6 SHCTX "$0\.html" ""
-  ${WordFind} "$6" "-" "+1{" $6
-  ${If} "$6" != "FirefoxHTML"
-    WriteRegStr SHCTX "$0\.html"  "" "FirefoxHTML$5"
-  ${EndIf}
-
-  ReadRegStr $6 SHCTX "$0\.shtml" ""
-  ${WordFind} "$6" "-" "+1{" $6
-  ${If} "$6" != "FirefoxHTML"
-    WriteRegStr SHCTX "$0\.shtml" "" "FirefoxHTML$5"
-  ${EndIf}
-
-  ReadRegStr $6 SHCTX "$0\.xht" ""
-  ${WordFind} "$6" "-" "+1{" $6
-  ${If} "$6" != "FirefoxHTML"
-    WriteRegStr SHCTX "$0\.xht"   "" "FirefoxHTML$5"
-  ${EndIf}
-
-  ReadRegStr $6 SHCTX "$0\.xhtml" ""
-  ${WordFind} "$6" "-" "+1{" $6
-  ${If} "$6" != "FirefoxHTML"
-    WriteRegStr SHCTX "$0\.xhtml" "" "FirefoxHTML$5"
-  ${EndIf}
-
+  WriteRegStr SHCTX "$0\.htm\OpenWithProgids" "${AppRegName}HTML$5" ""
+  WriteRegStr SHCTX "$0\.html\OpenWithProgids" "${AppRegName}HTML$5" ""
+  WriteRegStr SHCTX "$0\.shtml\OpenWithProgids" "${AppRegName}HTML$5" ""
+  WriteRegStr SHCTX "$0\.xht\OpenWithProgids" "${AppRegName}HTML$5" ""
+  WriteRegStr SHCTX "$0\.xhtml\OpenWithProgids" "${AppRegName}HTML$5" ""
 
   ; Keep this list synchronized with
   ; https://searchfox.org/firefox-main/source/browser/installer/windows/msix/AppxManifest.xml.in.
   ; and `os.environment.launched_to_handle` and `os.environment.invoked_to_handle` telemetry in
   ; https://searchfox.org/firefox-main/source/browser/components/BrowserContentHandler.sys.mjs.
-  ${AddAssociationIfNoneExist} ".oga" "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".ogg" "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".ogv" "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".webm" "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".svg" "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".webp"  "FirefoxHTML$5"
-  ${AddAssociationIfNoneExist} ".avif" "FirefoxHTML$5"
+  ${AddAssociationIfNoneExist} ".oga" "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".ogg" "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".ogv" "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".webm" "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".svg" "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".webp"  "${AppRegName}HTML$5"
+  ${AddAssociationIfNoneExist} ".avif" "${AppRegName}HTML$5"
 
-  ${AddAssociationIfNoneExist} ".pdf" "FirefoxPDF$5"
+  ${AddAssociationIfNoneExist} ".pdf" "${AppRegName}PDF$5"
 
-  ; An empty string is used for the 5th param because FirefoxHTML- is not a
-  ; protocol handler.  Ditto for FirefoxPDF-.
-  ${AddDisabledDDEHandlerValues} "FirefoxHTML$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+  ; An empty string is used for the 5th param because ${AppRegName}HTML- is not a
+  ; protocol handler.  Ditto for ${AppRegName}PDF-.
+  ${AddDisabledDDEHandlerValues} "${AppRegName}HTML$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
                                  "${AppRegName} HTML Document" ""
 
-  ${AddDisabledDDEHandlerValues} "FirefoxPDF$5" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+  ${AddDisabledDDEHandlerValues} "${AppRegName}PDF$5" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
                                  "${AppRegName} PDF Document" ""
 
-  ${AddDisabledDDEHandlerValues} "FirefoxURL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${AppRegName} URL" \
+  ${AddDisabledDDEHandlerValues} "${AppRegName}URL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${AppRegName} URL" \
                                  "true"
-  ; An empty string is used for the 4th & 5th params because the following
-  ; protocol handlers already have a display name and the additional keys
-  ; required for a protocol handler.
-  ${AddDisabledDDEHandlerValues} "http" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "" ""
-  ${AddDisabledDDEHandlerValues} "https" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "" ""
-  ${AddDisabledDDEHandlerValues} "mailto" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "" ""
 !macroend
 !define SetHandlers "!insertmacro SetHandlers"
 
@@ -411,16 +390,16 @@ FunctionEnd
   WriteRegStr ${RegKey} "$0\Capabilities" "ApplicationIcon" "$8,${IDI_APPICON_ZERO_BASED}"
   WriteRegStr ${RegKey} "$0\Capabilities" "ApplicationName" "${BrandShortName}"
 
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".htm"   "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".html"  "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".shtml" "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".xht"   "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".xhtml" "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".svg"   "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".webp"  "FirefoxHTML$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".avif"  "FirefoxHTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".htm"   "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".html"  "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".shtml" "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".xht"   "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".xhtml" "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".svg"   "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".webp"  "${AppRegName}HTML$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".avif"  "${AppRegName}HTML$2"
 
-  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".pdf"   "FirefoxPDF$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\FileAssociations" ".pdf"   "${AppRegName}PDF$2"
 
   WriteRegStr ${RegKey} "$0\Capabilities\StartMenu" "StartMenuInternet" "$1"
 
@@ -428,9 +407,9 @@ FunctionEnd
   ; entire key, we need to remove any existing registration.
   DeleteRegValue ${RegKey} "$0\Capabilities\URLAssociations" "ftp"
 
-  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "http"   "FirefoxURL$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "https"  "FirefoxURL$2"
-  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "mailto" "FirefoxURL$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "http"   "${AppRegName}URL$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "https"  "${AppRegName}URL$2"
+  WriteRegStr ${RegKey} "$0\Capabilities\URLAssociations" "mailto" "${AppRegName}URL$2"
 
   WriteRegStr ${RegKey} "Software\RegisteredApplications" "$1" "$0\Capabilities"
 
@@ -566,17 +545,17 @@ FunctionEnd
 !macroend
 !define Set32to64DidMigrateReg "!insertmacro Set32to64DidMigrateReg"
 
-; The IconHandler reference for FirefoxHTML can end up in an inconsistent state
+; The IconHandler reference for ${AppRegName}HTML can end up in an inconsistent state
 ; due to changes not being detected by the IconHandler for side by side
 ; installs (see bug 268512). The symptoms can be either an incorrect icon or no
 ; icon being displayed for files associated with Firefox (does not use SHCTX).
 !macro FixShellIconHandler RegKey
-  ; Find the correct key to update, either FirefoxHTML or FirefoxHTML-[PathHash]
-  StrCpy $3 "FirefoxHTML-$AppUserModelID"
+  ; Find the correct key to update, either ${AppRegName}HTML or ${AppRegName}HTML-[PathHash]
+  StrCpy $3 "${AppRegName}HTML-$AppUserModelID"
   ClearErrors
   ReadRegStr $0 ${RegKey} "Software\Classes\$3\DefaultIcon" ""
   ${If} ${Errors}
-    StrCpy $3 "FirefoxHTML"
+    StrCpy $3 "${AppRegName}HTML"
   ${EndIf}
 
   ClearErrors
@@ -653,7 +632,7 @@ FunctionEnd
   IntOp $R2 $R2 & 0x0000FFFF ; $R2 now contains major version
   IntOp $R3 $R0 & 0x0000FFFF ; $R3 now contains minor version
 
-  ${WriteRegStr2} $RegHive "$0" "DisplayVersion" "${AppVersion}" 0
+  ${WriteRegStr2} $RegHive "$0" "DisplayVersion" "${AppDisplayVersion}" 0
   ${WriteRegStr2} $RegHive "$0" "VersionMajor" "$R2" 0
   ${WriteRegStr2} $RegHive "$0" "VersionMinor" "$R3" 0
 
@@ -701,7 +680,7 @@ FunctionEnd
     ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
-    ${WriteRegStr2} $RegHive "$0" "Publisher" "Mozilla" 0
+    ${WriteRegStr2} $RegHive "$0" "Publisher" "${CompanyName}" 0
     ${WriteRegStr2} $RegHive "$0" "UninstallString" "$\"$8\uninstall\helper.exe$\"" 0
     DeleteRegValue SHCTX "$0" "URLInfoAbout"
 ; Don't add URLUpdateInfo which is the release notes url except for the release
@@ -732,7 +711,7 @@ FunctionEnd
 ; HKCU Software\Classes keys when associating handlers. The fix uses the merged
 ; view in HKCR to check for existance of an existing association. This macro
 ; cleans affected installations by removing the HKLM and HKCU value if it is set
-; to FirefoxHTML when there is a value for PersistentHandler or by removing the
+; to ${AppRegName}HTML when there is a value for PersistentHandler or by removing the
 ; HKCU value when the HKLM value has a value other than an empty string.
 !macro FixBadFileAssociation FILE_TYPE
   ; Only delete the default value in case the key has values for OpenWithList,
@@ -743,16 +722,16 @@ FunctionEnd
   ${WordFind} "$1" "-" "+1{" $1
   ReadRegStr $2 HKCR "${FILE_TYPE}\PersistentHandler" ""
   ${If} "$2" != ""
-    ; Since there is a persistent handler remove FirefoxHTML as the default
-    ; value from both HKCU and HKLM if it set to FirefoxHTML.
-    ${If} "$0" == "FirefoxHTML"
+    ; Since there is a persistent handler remove ${AppRegName}HTML as the default
+    ; value from both HKCU and HKLM if it set to ${AppRegName}HTML.
+    ${If} "$0" == "${AppRegName}HTML"
       DeleteRegValue HKCU "Software\Classes\${FILE_TYPE}" ""
     ${EndIf}
-    ${If} "$1" == "FirefoxHTML"
+    ${If} "$1" == "${AppRegName}HTML"
       DeleteRegValue HKLM "Software\Classes\${FILE_TYPE}" ""
     ${EndIf}
-  ${ElseIf} "$0" == "FirefoxHTML"
-    ; Since HKCU is set to FirefoxHTML remove FirefoxHTML as the default value
+  ${ElseIf} "$0" == "${AppRegName}HTML"
+    ; Since HKCU is set to ${AppRegName}HTML remove ${AppRegName}HTML as the default value
     ; from HKCU if HKLM is set to a value other than an empty string.
     ${If} "$1" != ""
       DeleteRegValue HKCU "Software\Classes\${FILE_TYPE}" ""
@@ -809,36 +788,36 @@ FunctionEnd
   ; Only set the file and protocol handlers if the existing one under HKCR is
   ; for this install location.
 
-  ${IsHandlerForInstallDir} "FirefoxHTML-$AppUserModelID" $R9
+  ${IsHandlerForInstallDir} "${AppRegName}HTML-$AppUserModelID" $R9
   ${If} "$R9" == "true"
-    ; An empty string is used for the 5th param because FirefoxHTML is not a
+    ; An empty string is used for the 5th param because ${AppRegName}HTML is not a
     ; protocol handler.
-    ${AddDisabledDDEHandlerValues} "FirefoxHTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+    ${AddDisabledDDEHandlerValues} "${AppRegName}HTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
                                    "${AppRegName} HTML Document" ""
   ${Else}
-    ${IsHandlerForInstallDir} "FirefoxHTML" $R9
+    ${IsHandlerForInstallDir} "${AppRegName}HTML" $R9
     ${If} "$R9" == "true"
-      ${AddDisabledDDEHandlerValues} "FirefoxHTML" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+      ${AddDisabledDDEHandlerValues} "${AppRegName}HTML" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
                                      "${AppRegName} HTML Document" ""
     ${EndIf}
   ${EndIf}
 
-  ; FirefoxPDF-* was added after FirefoxHTML and FirefoxURL, so we've never
-  ; supported bare "FirefoxPDF".  But we won't have it from the installer, so we
+  ; ${AppRegName}PDF-* was added after ${AppRegName}HTML and ${AppRegName}URL, so we've never
+  ; supported bare "${AppRegName}PDF".  But we won't have it from the installer, so we
   ; add/update it unconditionally.  `PostUpdate` is gated on `uninstall.log`
   ; being present, so the invocation here will only happen for installed
   ; directories, not unpackaged directories.
-  ${AddDisabledDDEHandlerValues} "FirefoxPDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+  ${AddDisabledDDEHandlerValues} "${AppRegName}PDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
                                  "${AppRegName} PDF Document" ""
 
-  ${IsHandlerForInstallDir} "FirefoxURL-$AppUserModelID" $R9
+  ${IsHandlerForInstallDir} "${AppRegName}URL-$AppUserModelID" $R9
   ${If} "$R9" == "true"
-    ${AddDisabledDDEHandlerValues} "FirefoxURL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+    ${AddDisabledDDEHandlerValues} "${AppRegName}URL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
                                    "${AppRegName} URL" "true"
   ${Else}
-    ${IsHandlerForInstallDir} "FirefoxURL" $R9
+    ${IsHandlerForInstallDir} "${AppRegName}URL" $R9
     ${If} "$R9" == "true"
-      ${AddDisabledDDEHandlerValues} "FirefoxURL" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+      ${AddDisabledDDEHandlerValues} "${AppRegName}URL" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
                                      "${AppRegName} URL" "true"
     ${EndIf}
   ${EndIf}
@@ -933,8 +912,8 @@ FunctionEnd
   ${RegCleanAppHandler} "chrome"
 
   ; Remove protocol handler registry keys added by the MS shim
-  DeleteRegKey HKLM "Software\Classes\Firefox.URL"
-  DeleteRegKey HKCU "Software\Classes\Firefox.URL"
+  DeleteRegKey HKLM "Software\Classes\${AppRegName}.URL"
+  DeleteRegKey HKCU "Software\Classes\${AppRegName}.URL"
 
   ; Unregister deprecated AccessibleHandler.dll.
   ${If} ${FileExists} "$INSTDIR\AccessibleHandler.dll"
@@ -1167,6 +1146,12 @@ FunctionEnd
 
   StrCpy ${outvar} '0' ; default to false on pinning
 
+  IntCmp $0 6 "${pin_lbl}_legacy" "" ""
+  Goto ${pin_lbl}_modern
+  ${pin_lbl}_legacy:
+  IntCmp $1 2 ${pin_lbl}_good ${pin_lbl}_bad ${pin_lbl}_good
+  ${pin_lbl}_modern:
+
   ; If the major version is greater than 10, no pinning in setup
   IntCmp $0 10 "" "" ${pin_lbl}_bad
 
@@ -1237,6 +1222,34 @@ FunctionEnd
 ; pinned Start Menu shortcut.
 ; This expects $RegHive to already have been set correctly.
 !macro PinToTaskBar
+  Push $0
+  Push $1
+  StrCpy $1 0
+  ClearErrors
+  ReadRegDWORD $0 HKCU "Software\Policies\Microsoft\Windows\Explorer" "NoPinningToTaskbar"
+  ${IfNot} ${Errors}
+  ${AndIf} $0 != 0
+    StrCpy $1 1
+  ${EndIf}
+  ClearErrors
+  ReadRegDWORD $0 HKCU "Software\Policies\Microsoft\Windows\Explorer" "TaskbarNoPinnedList"
+  ${IfNot} ${Errors}
+  ${AndIf} $0 != 0
+    StrCpy $1 1
+  ${EndIf}
+  ClearErrors
+  ReadRegDWORD $0 HKLM "Software\Policies\Microsoft\Windows\Explorer" "NoPinningToTaskbar"
+  ${IfNot} ${Errors}
+  ${AndIf} $0 != 0
+    StrCpy $1 1
+  ${EndIf}
+  ClearErrors
+  ReadRegDWORD $0 HKLM "Software\Policies\Microsoft\Windows\Explorer" "TaskbarNoPinnedList"
+  ${IfNot} ${Errors}
+  ${AndIf} $0 != 0
+    StrCpy $1 1
+  ${EndIf}
+  ${If} $1 == 0
   StrCpy $8 "false" ; Whether a shortcut had to be created
   ${IsPinnedToTaskBar} "$INSTDIR\${FileMainEXE}" $R9
   ${If} "$R9" == "false"
@@ -1285,7 +1298,9 @@ FunctionEnd
             InvokeShellVerb::DoIt "$SMPROGRAMS" "$1" "5381"
           ${EndUnless}
 
-          ${If} ${AtMostWaaS} 1809
+          ${If} ${AtMostWin2012R2}
+            InvokeShellVerb::DoIt "$SMPROGRAMS" "$1" "5386"
+          ${ElseIf} ${AtMostWaaS} 1809
             ; In Windows 10 the "Pin to Taskbar" resource was removed, so we
             ; can't access the verb that way anymore. We have to create a
             ; command key using the GUID that's assigned to this action and
@@ -1319,6 +1334,9 @@ FunctionEnd
       ${EndUnless}
     ${EndIf}
   ${EndIf}
+  ${EndIf}
+  Pop $1
+  Pop $0
 !macroend
 !define PinToTaskBar "!insertmacro PinToTaskBar"
 
@@ -1532,34 +1550,6 @@ Function SetAsDefaultAppUserHKCU
 
   ${SetHandlers}
 
-  ; Only register as the handler if the app registry name
-  ; exists under the RegisteredApplications registry key. The protocol and
-  ; file handlers set previously at the user level will associate this install
-  ; as the default browser.
-  ClearErrors
-  ReadRegStr $0 HKLM "Software\RegisteredApplications" "$R9"
-  ${Unless} ${Errors}
-    ; This is all protected by a user choice hash in Windows 8 so it won't
-    ; help, but it also won't hurt.
-    AppAssocReg::SetAppAsDefault "$R9" ".htm" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".html" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".shtml" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".webp" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".avif" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".xht" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" ".xhtml" "file"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" "http" "protocol"
-    Pop $0
-    AppAssocReg::SetAppAsDefault "$R9" "https" "protocol"
-    Pop $0
-  ${EndUnless}
   ${RemoveDeprecatedKeys}
   ${MigrateTaskBarShortcut} "$R0"
 FunctionEnd

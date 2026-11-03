@@ -97,8 +97,7 @@ bool IsMonitorValid(const HMONITOR monitor) {
     // There is a bug in a Windows OS API that causes a crash when capturing if
     // there are no active displays. We must ensure there is an active display
     // before returning true.
-    if (!HasActiveDisplay())
-      return false;
+    if (!HasActiveDisplay()) return false;
 
     return true;
   }
@@ -145,13 +144,22 @@ DesktopRect GetFullscreenRect() {
 }
 
 DesktopVector GetDpiForMonitor(HMONITOR monitor) {
-  UINT dpi_x, dpi_y;
-  // MDT_EFFECTIVE_DPI includes the scale factor as well as the system DPI.
-  HRESULT hr = ::GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi_x, &dpi_y);
-  if (SUCCEEDED(hr)) {
-    return {static_cast<INT>(dpi_x), static_cast<INT>(dpi_y)};
+  static const auto get_dpi = [] {
+    HMODULE module =
+        LoadLibraryExW(L"shcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    return module ? reinterpret_cast<decltype(&::GetDpiForMonitor)>(
+                        GetProcAddress(module, "GetDpiForMonitor"))
+                  : nullptr;
+  }();
+  if (get_dpi) {
+    UINT dpi_x, dpi_y;
+    // MDT_EFFECTIVE_DPI includes the scale factor as well as the system DPI.
+    HRESULT hr = get_dpi(monitor, MDT_EFFECTIVE_DPI, &dpi_x, &dpi_y);
+    if (SUCCEEDED(hr)) {
+      return {static_cast<INT>(dpi_x), static_cast<INT>(dpi_y)};
+    }
+    RTC_LOG_GLE_EX(LS_WARNING, hr) << "GetDpiForMonitor() failed";
   }
-  RTC_LOG_GLE_EX(LS_WARNING, hr) << "GetDpiForMonitor() failed";
 
   // If we can't get the per-monitor DPI, then return the system DPI.
   HDC hdc = GetDC(nullptr);
@@ -164,6 +172,26 @@ DesktopVector GetDpiForMonitor(HMONITOR monitor) {
 
   // If everything fails, then return the default DPI for Windows.
   return {96, 96};
+}
+
+std::optional<float> GetScaleFactorForMonitor(HMONITOR monitor) {
+  static const auto get_scale = [] {
+    HMODULE module =
+        LoadLibraryExW(L"shcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    return module ? reinterpret_cast<decltype(&::GetScaleFactorForMonitor)>(
+                        GetProcAddress(module, "GetScaleFactorForMonitor"))
+                  : nullptr;
+  }();
+  if (!get_scale) {
+    return static_cast<float>(GetDpiForMonitor(monitor).x()) / 96.0f;
+  }
+  DEVICE_SCALE_FACTOR scale = DEVICE_SCALE_FACTOR_INVALID;
+  HRESULT hr = get_scale(monitor, &scale);
+  if (FAILED(hr) || scale == DEVICE_SCALE_FACTOR_INVALID) {
+    RTC_LOG_GLE_EX(LS_ERROR, hr) << "GetScaleFactorForMonitor() failed";
+    return std::nullopt;
+  }
+  return static_cast<float>(scale) / 100.0f;
 }
 
 DesktopRect GetScreenRect(const DesktopCapturer::SourceId screen,

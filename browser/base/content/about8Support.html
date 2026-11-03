@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; script-src chrome:; style-src chrome:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="eight-support-title"></title>
+    <link rel="localization" href="browser/about8Support.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <link rel="stylesheet" href="chrome://browser/content/about8Support.css" />
+    <script
+      type="module"
+      src="chrome://browser/content/about8Support.mjs"
+    ></script>
+  </head>
+  <body>
+    <main>
+      <h1 data-l10n-id="eight-support-title"></h1>
+      <p data-l10n-id="eight-support-description"></p>
+      <p data-l10n-id="eight-support-scope"></p>
+      <button id="run-test" data-l10n-id="eight-support-run"></button>
+      <button
+        id="retry-save"
+        data-l10n-id="eight-support-retry"
+        hidden
+      ></button>
+      <p id="status" role="status" data-l10n-id="eight-support-ready"></p>
+      <p id="save-location" role="status"></p>
+      <section aria-labelledby="webgl-heading">
+        <h2 id="webgl-heading" data-l10n-id="eight-support-webgl-heading"></h2>
+        <p data-l10n-id="eight-support-foreground"></p>
+        <div class="test-grid">
+          <section aria-labelledby="webgl1-heading">
+            <h3 id="webgl1-heading" data-l10n-id="eight-support-webgl1"></h3>
+            <canvas
+              id="webgl"
+              width="640"
+              height="360"
+              data-l10n-id="eight-support-canvas1"
+            ></canvas>
+            <p id="webgl-result"></p>
+          </section>
+          <section aria-labelledby="webgl2-heading">
+            <h3 id="webgl2-heading" data-l10n-id="eight-support-webgl2"></h3>
+            <canvas
+              id="webgl2"
+              width="640"
+              height="360"
+              data-l10n-id="eight-support-canvas2"
+            ></canvas>
+            <p id="webgl2-result"></p>
+          </section>
+        </div>
+      </section>
+      <details>
+        <summary data-l10n-id="eight-support-details"></summary>
+        <pre id="report"></pre>
+      </details>
+    </main>
+  </body>
+</html>

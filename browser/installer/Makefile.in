@@ -11,6 +11,10 @@ DEFINES += -DPKG_LOCALE_MANIFEST=$(topobjdir)/browser/installer/locale-manifest.
 
 DEFINES += $(PACKAGE_MANIFEST_DEFINES)
 
+ifeq ($(MOZ_APP_NAME),orangefox)
+DEFINES += -DMOZ_ORANGEFOX_WINDOWS81
+endif
+
 include $(topsrcdir)/toolkit/mozapps/installer/packager.mk
 
 BINPATH = $(MOZ_PKG_BINPATH)

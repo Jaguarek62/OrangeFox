@@ -68,6 +68,7 @@
 #include "nsIOService.h"
 #include "nsIObserverService.h"
 #include "nsIParentalControlsService.h"
+#include "nsIPropertyBag2.h"
 #include "nsISiteIntegrityService.h"
 #include "nsISiteSecurityService.h"
 #include "nsISocketProvider.h"
@@ -1071,17 +1072,6 @@ void nsHttpHandler::BuildUserAgent() {
   }
 }
 
-#ifdef XP_WIN
-// Hardcode the reported Windows version to 10.0. This way, Microsoft doesn't
-// get to change Web compat-sensitive values without our veto. The compat-
-// sensitivity keeps going up as 10.0 stays as the current value for longer
-// and longer. If the system-reported version ever changes, we'll be able to
-// take our time to evaluate the Web compat impact instead of having to
-// scramble to react like happened with macOS changing from 10.x to 11.x.
-#  define OSCPU_WINDOWS "Windows NT 10.0"
-#  define OSCPU_WIN64 OSCPU_WINDOWS "; Win64; x64"
-#endif
-
 void nsHttpHandler::InitUserAgentComponents() {
   // Gather platform.
   mPlatform.AssignLiteral(
@@ -1172,15 +1162,26 @@ void nsHttpHandler::InitUserAgentComponents() {
   // Gather OS/CPU.
 #if defined(XP_WIN)
 
+  nsCOMPtr<nsIPropertyBag2> systemInfo =
+      mozilla::components::SystemInfo::Service();
+  nsAutoCString windowsVersion;
+  if (systemInfo && NS_FAILED(systemInfo->GetPropertyAsACString(
+                        u"kernelVersion"_ns, windowsVersion))) {
+    systemInfo->GetPropertyAsACString(u"version"_ns, windowsVersion);
+  }
+  mOscpu.AssignLiteral("Windows NT");
+  if (!windowsVersion.IsEmpty()) {
+    mOscpu.Append(' ');
+    mOscpu.Append(windowsVersion);
+  }
+
 #  if defined _M_X64 || defined _M_AMD64
-  mOscpu.AssignLiteral(OSCPU_WIN64);
+  mOscpu.AppendLiteral("; Win64; x64");
 #  elif defined(_ARM64_)
   // Report ARM64 Windows 11+ as x86_64 and Windows 10 as x86. Windows 11+
   // supports x86_64 emulation, but Windows 10 only supports x86 emulation.
   if (IsWin11OrLater()) {
-    mOscpu.AssignLiteral(OSCPU_WIN64);
-  } else {
-    mOscpu.AssignLiteral(OSCPU_WINDOWS);
+    mOscpu.AppendLiteral("; Win64; x64");
   }
 #  else
   BOOL isWow64 = FALSE;
@@ -1188,9 +1189,7 @@ void nsHttpHandler::InitUserAgentComponents() {
     isWow64 = FALSE;
   }
   if (isWow64) {
-    mOscpu.AssignLiteral(OSCPU_WIN64);
-  } else {
-    mOscpu.AssignLiteral(OSCPU_WINDOWS);
+    mOscpu.AppendLiteral("; Win64; x64");
   }
 #  endif
 

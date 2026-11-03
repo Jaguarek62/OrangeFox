@@ -73,7 +73,8 @@ interface nsIWindowsAlertsService : nsIAlertsService
    * @return {string} generated XML
    */
   AString getXmlStringForWindowsAlert(in nsIAlertNotification aAlert,
-                                      [optional] in AString aWindowsTag);
+                                     [optional] in AString aWindowsTag,
+                                     [optional] in boolean aForceLegacyTemplate);
 
   /**
    * Removes all action center and snoozed notifications associated with this

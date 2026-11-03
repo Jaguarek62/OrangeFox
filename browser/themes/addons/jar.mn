@@ -5,6 +5,12 @@
 browser.jar:
 %  resource builtin-themes %content/builtin-themes/
 
+#ifdef MOZ_ORANGEFOX
+  content/builtin-themes/orangium/manifest.json    (orangium/manifest.json)
+  content/builtin-themes/orangium/preview.svg      (orangium/preview.svg)
+  content/builtin-themes/orangium/icon.png         (../../branding/orangefox/default32.png)
+#endif
+
   content/builtin-themes/alpenglow                 (alpenglow/*.svg)
   content/builtin-themes/alpenglow/manifest.json   (alpenglow/manifest.json)
 

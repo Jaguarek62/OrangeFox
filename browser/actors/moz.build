@@ -90,6 +90,9 @@ with Files("WebRTC*.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 
 FINAL_TARGET_FILES.actors += [
+    "About8Support.sys.mjs",
+    "About8SupportChild.sys.mjs",
+    "About8SupportParent.sys.mjs",
     "AboutNewTabChild.sys.mjs",
     "AboutNewTabParent.sys.mjs",
     "AboutPrivateBrowsingChild.sys.mjs",
@@ -142,6 +145,11 @@ FINAL_TARGET_FILES.actors += [
     "ThemePickerParent.sys.mjs",
     "WebRTCChild.sys.mjs",
     "WebRTCParent.sys.mjs",
+]
+
+FINAL_TARGET_FILES.actors += [
+    "OrangeFoxNewTabChild.sys.mjs",
+    "OrangeFoxNewTabParent.sys.mjs",
 ]
 
 BROWSER_CHROME_MANIFESTS += [

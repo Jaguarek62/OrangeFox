@@ -143,11 +143,14 @@ bool RenderCompositorANGLE::Initialize(nsACString& aError) {
       mDCLayerTree = DCLayerTree::Create(mGL, mEGLConfig, mDevice, mCtx,
                                          compositorHwnd, aError);
       if (!mDCLayerTree) {
-        return false;
+        gfxCriticalNoteOnce << "OrangeFox DComp: initialization failed: "
+                            << aError.BeginReading()
+                            << "; keeping hardware HWND";
+        aError.Truncate();
       }
     } else {
-      aError.Assign("RcANGLE(no compositor window)"_ns);
-      return false;
+      gfxCriticalNoteOnce
+          << "OrangeFox DComp: no compositor HWND; keeping hardware HWND";
     }
   }
 
@@ -292,15 +295,16 @@ bool RenderCompositorANGLE::CreateSwapChain(nsACString& aError) {
 
   mFirstPresent = true;
   CreateSwapChainForDCompIfPossible();
-  if (gfx::gfxVars::UseWebRenderDCompWin() && !mSwapChain) {
-    MOZ_ASSERT(GetCompositorHwnd());
-    aError.Assign("RcANGLE(create swapchain for dcomp failed)"_ns);
-    return false;
-  }
-
-  if (!mSwapChain && !CreateSwapChainForHWND()) {
-    aError.Assign("RcANGLE(swap chain create failed)"_ns);
-    return false;
+  if (!mSwapChain) {
+    mDCLayerTree = nullptr;
+    if (gfx::gfxVars::UseWebRenderDCompWin()) {
+      mWidget->AsWindows()->DestroyCompositorWindow();
+    }
+    if (!CreateSwapChainForHWND()) {
+      aError.Assign("RcANGLE(swap chain create failed)"_ns);
+      return false;
+    }
+    gfxCriticalNoteOnce << "OrangeFox presentation: hardware D3D11 HWND";
   }
 
   // We need this because we don't want DXGI to respond to Alt+Enter.
@@ -336,13 +340,13 @@ void RenderCompositorANGLE::CreateSwapChainForDCompIfPossible() {
       gfx::gfxVars::UseWebRenderTripleBufferingWin() && !UseLayerCompositor();
   RefPtr<IDXGISwapChain1> swapChain1 =
       CreateSwapChainForDComp(useTripleBuffering);
-  if (swapChain1) {
+  if (swapChain1 && mDCLayerTree->SetDefaultSwapChain(swapChain1)) {
     mSwapChain = swapChain1;
     mSwapChain1 = swapChain1;
     mUseTripleBuffering = useTripleBuffering;
-    mDCLayerTree->SetDefaultSwapChain(swapChain1);
   } else {
-    // Clear DCLayerTree on falire
+    gfxCriticalNoteOnce << "OrangeFox DComp: composition swapchain failed; "
+                           "keeping hardware HWND";
     mDCLayerTree = nullptr;
   }
 }
@@ -373,6 +377,8 @@ RefPtr<IDXGISwapChain1> RenderCompositorANGLE::CreateSwapChainForDComp(
   HRESULT hr = dxgiFactory->QueryInterface(
       (IDXGIFactory2**)getter_AddRefs(dxgiFactory2));
   if (FAILED(hr)) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: IDXGIFactory2 unavailable "
+                        << gfx::hexa(hr);
     return nullptr;
   }
 
@@ -409,6 +415,9 @@ RefPtr<IDXGISwapChain1> RenderCompositorANGLE::CreateSwapChainForDComp(
     return swapChain1;
   }
 
+  gfxCriticalNoteOnce
+      << "OrangeFox DComp: CreateSwapChainForComposition failed "
+      << gfx::hexa(hr);
   return nullptr;
 }
 
@@ -888,12 +897,21 @@ bool RenderCompositorANGLE::RecreateNonNativeCompositorSwapChain() {
   if (mDCLayerTree) {
     RefPtr<IDXGISwapChain1> swapChain1 =
         CreateSwapChainForDComp(mUseTripleBuffering);
-    if (!swapChain1) {
-      return false;
+    if (!swapChain1 || !mDCLayerTree->SetDefaultSwapChain(swapChain1)) {
+      swapChain1 = nullptr;
+      mDCLayerTree = nullptr;
+      mSwapChain = nullptr;
+      mSwapChain1 = nullptr;
+      mWidget->AsWindows()->DestroyCompositorWindow();
+      gfxCriticalNoteOnce << "OrangeFox DComp: swapchain recreation failed; "
+                             "keeping hardware HWND";
+      if (!CreateSwapChainForHWND()) {
+        return false;
+      }
+    } else {
+      mSwapChain = swapChain1;
+      mSwapChain1 = swapChain1;
     }
-    mSwapChain = swapChain1;
-    mSwapChain1 = swapChain1;
-    mDCLayerTree->SetDefaultSwapChain(swapChain1);
   } else {
     if (NS_WARN_IF(!CreateSwapChainForHWND())) {
       return false;

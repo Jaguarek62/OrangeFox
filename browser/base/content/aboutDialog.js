@@ -87,6 +87,22 @@ function init() {
     versionAttributes
   );
 
+  if (AppConstants.MOZ_APP_NAME === "orangefox") {
+    document.l10n.setAttributes(versionField, "orangefox-product-version", {
+      version: Services.prefs.getStringPref("orangefox.product.version"),
+    });
+    const engine = document.getElementById("orangefoxEngine");
+    engine.hidden = false;
+    document.l10n.setAttributes(engine, "orangefox-engine-version", {
+      version: Services.appinfo.platformVersion,
+      build: Services.appinfo.appBuildID,
+    });
+    document.l10n.setAttributes(
+      document.getElementById("warningDesc"),
+      "orangefox-experimental-warning"
+    );
+  }
+
   // Show a release notes link if we have a URL.
   let relNotesLink = document.getElementById("releasenotes");
   let relNotesPrefType = Services.prefs.getPrefType(

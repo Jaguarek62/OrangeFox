@@ -4,6 +4,13 @@
 
 var CustomTitlebar = {
   init() {
+    if (AppConstants.platform === "win") {
+      const version = Services.sysinfo.getProperty("version");
+      document.documentElement.toggleAttribute(
+        "windows8caption",
+        version === "6.2" || version === "6.3"
+      );
+    }
     this._readPref();
     Services.prefs.addObserver(this._prefName, this);
 

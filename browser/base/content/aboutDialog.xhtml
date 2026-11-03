@@ -35,6 +35,9 @@
 
     <html:link rel="localization" href="branding/brand.ftl"/>
     <html:link rel="localization" href="browser/aboutDialog.ftl"/>
+#ifdef MOZ_ORANGEFOX
+    <html:link rel="localization" href="browser/orangefox.ftl"/>
+#endif
   </linkset>
 
   <html:div id="aboutDialogContainer">
@@ -53,6 +56,7 @@
         </hbox>
 #endif
 
+        <description id="orangefoxEngine" class="text-blurb" hidden="true"/>
         <label id="distribution" class="text-blurb"/>
         <label id="distributionId" class="text-blurb"/>
 

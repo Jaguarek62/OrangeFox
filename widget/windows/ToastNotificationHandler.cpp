@@ -375,7 +375,10 @@ nsString ToastNotificationHandler::ActionArgsJSONString(
   return NS_ConvertUTF8toUTF16(actionArgsData);
 }
 
-ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
+ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument(
+    bool aForceLegacyTemplate) {
+  const bool modernTemplate =
+      !aForceLegacyTemplate && IsWindows10BuildOrLater(10240);
   ComPtr<IToastNotificationManagerStatics> toastNotificationManagerStatics =
       GetToastNotificationManagerStatics();
   NS_ENSURE_TRUE(toastNotificationManagerStatics, nullptr);
@@ -419,20 +422,22 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
     success = SetAttribute(image, HStringReference(L"src"), mImageUri);
     NS_ENSURE_TRUE(success, nullptr);
 
-    switch (mImagePlacement) {
-      case ImagePlacement::eHero:
-        success =
-            SetAttribute(image, HStringReference(L"placement"), u"hero"_ns);
-        NS_ENSURE_TRUE(success, nullptr);
-        break;
-      case ImagePlacement::eIcon:
-        success = SetAttribute(image, HStringReference(L"placement"),
-                               u"appLogoOverride"_ns);
-        NS_ENSURE_TRUE(success, nullptr);
-        break;
-      case ImagePlacement::eInline:
-        // No attribute placement attribute for inline images.
-        break;
+    if (modernTemplate) {
+      switch (mImagePlacement) {
+        case ImagePlacement::eHero:
+          success =
+              SetAttribute(image, HStringReference(L"placement"), u"hero"_ns);
+          NS_ENSURE_TRUE(success, nullptr);
+          break;
+        case ImagePlacement::eIcon:
+          success = SetAttribute(image, HStringReference(L"placement"),
+                                 u"appLogoOverride"_ns);
+          NS_ENSURE_TRUE(success, nullptr);
+          break;
+        case ImagePlacement::eInline:
+          // No attribute placement attribute for inline images.
+          break;
+      }
     }
   }
 
@@ -468,7 +473,7 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
   hr = toastNodeRoot.As(&toastElement);
   NS_ENSURE_TRUE(SUCCEEDED(hr), nullptr);
 
-  if (mRequireInteraction) {
+  if (mRequireInteraction && modernTemplate) {
     success = SetAttribute(toastElement, HStringReference(L"scenario"),
                            u"reminder"_ns);
     NS_ENSURE_TRUE(success, nullptr);
@@ -495,6 +500,31 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
 
   MOZ_LOG(sWASLog, LogLevel::Debug,
           ("launchArg: '%s'", NS_ConvertUTF16toUTF8(launchArg).get()));
+
+  if (!modernTemplate) {
+    if (!mHostPort.IsEmpty()) {
+      ComPtr<IXmlNode> source;
+      hr = toastTextElements->Item(2, &source);
+      NS_ENSURE_TRUE(SUCCEEDED(hr), nullptr);
+      NS_ENSURE_TRUE(
+          SetNodeValueString(mHostPort, source.Get(), toastXml.Get()), nullptr);
+    }
+    if (mIsSilent) {
+      ComPtr<IXmlElement> audio;
+      hr = toastXml->CreateElement(HStringReference(L"audio").Get(), &audio);
+      NS_ENSURE_TRUE(SUCCEEDED(hr), nullptr);
+      NS_ENSURE_TRUE(
+          SetAttribute(audio, HStringReference(L"silent"), u"true"_ns),
+          nullptr);
+      ComPtr<IXmlNode> audioNode;
+      hr = audio.As(&audioNode);
+      NS_ENSURE_TRUE(SUCCEEDED(hr), nullptr);
+      ComPtr<IXmlNode> appended;
+      hr = toastNodeRoot->AppendChild(audioNode.Get(), &appended);
+      NS_ENSURE_TRUE(SUCCEEDED(hr), nullptr);
+    }
+    return toastXml;
+  }
 
   // Use newer toast layout for system (chrome-privileged) toasts. This gains us
   // UI elements such as new image placement options (default image placement is
@@ -694,7 +724,7 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
 }
 
 nsresult ToastNotificationHandler::CreateToastXmlString(
-    const nsAString& aImageURL, nsAString& aString) {
+    const nsAString& aImageURL, nsAString& aString, bool aForceLegacyTemplate) {
   HRESULT hr;
 
   if (!aImageURL.IsEmpty()) {
@@ -703,7 +733,7 @@ nsresult ToastNotificationHandler::CreateToastXmlString(
     mImageUri.Assign(aImageURL);
   }
 
-  ComPtr<IXmlDocument> toastXml = CreateToastXmlDocument();
+  ComPtr<IXmlDocument> toastXml = CreateToastXmlDocument(aForceLegacyTemplate);
   if (!toastXml) {
     return NS_ERROR_FAILURE;
   }
@@ -791,14 +821,14 @@ bool ToastNotificationHandler::CreateWindowsNotificationFromXml(
 
   ComPtr<IToastNotification2> notification2;
   hr = mNotification.As(&notification2);
-  NS_ENSURE_TRUE(SUCCEEDED(hr), false);
+  if (SUCCEEDED(hr)) {
+    HString hTag;
+    hr = hTag.Set(mWindowsTag.get());
+    NS_ENSURE_TRUE(SUCCEEDED(hr), false);
 
-  HString hTag;
-  hr = hTag.Set(mWindowsTag.get());
-  NS_ENSURE_TRUE(SUCCEEDED(hr), false);
-
-  hr = notification2->put_Tag(hTag.Get());
-  NS_ENSURE_TRUE(SUCCEEDED(hr), false);
+    hr = notification2->put_Tag(hTag.Get());
+    NS_ENSURE_TRUE(SUCCEEDED(hr), false);
+  }
 
   ComPtr<IToastNotificationManagerStatics> toastNotificationManagerStatics =
       GetToastNotificationManagerStatics();

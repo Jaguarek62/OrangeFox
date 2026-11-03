@@ -1,0 +1,44 @@
+﻿OrangeFox R4 - integrace Windows 8/8.1
+
+Testuj offline instalátor OrangeFox-Windows81-x64-setup-20261103-r5.exe.
+Portable ZIP nadále slouží hlavně k oddělenému testu GPU a webu. Pro ověření
+Start Menu, asociací, odinstalace a desktopových toastů potřebuješ instalaci.
+
+1. Před instalací spusť Zkontrolovat-integraci.cmd. Na systémové Ploše vznikne
+   OrangeFox-WindowsIntegration-*.json. Ponech Firefox nainstalovaný, pokud jej
+   používáš: potřebujeme ověřit, že jeho registrace a zástupci zůstanou zachované.
+2. Nainstaluj OrangeFox do vlastní nabídnuté složky. Vyzkoušej volby zástupců
+   a připnutí. Pokud připnutí nechceš, zruš tuto volbu. Firefox složku nevybírej.
+3. Ověř vlastní oranžové ikony v Startu, na ploše a při spuštění. Připnutý
+   zástupce a okno mají tvořit jednu skupinu OrangeFoxu, oddělenou od Firefoxu.
+   Pravé tlačítko na taskbaru: ověř Jump List a jeho cíle (nové/soukromé okno).
+4. V OrangeFoxu klikni na nastavení výchozího prohlížeče. Má se otevřít nativní
+   Windows 8.1 Default Programs pro OrangeFox. Nejprve dialog zruš: původní
+   výchozí aplikace se nesmí změnit. Potom podle svého rozhodnutí vyber OrangeFox.
+   Ověř otevření http/https odkazu a lokálního .html/.htm. PDF zvol samostatně,
+   pokud jej chceš v OrangeFoxu. Aplikace sama nesmí přepsat tvoji volbu.
+5. Ověř světlý/tmavý motiv, integrovanou řadu karet, maximalizaci a návrat z ní.
+   Na webu s důvěryhodným testem notifikací povol jednu notifikaci. Má použít
+   systémový Windows 8.1 toast; kliknutí má reagovat při běžícím prohlížeči.
+   Sdílení ověř jen pokud jej systém pro tuto desktopovou aplikaci nabízí.
+6. Odepni OrangeFox, zavři jej a spusť jej znovu. Nemá se sám připnout zpátky.
+   Zopakuj instalaci do stejné cesty, připnutí výslovně nezapínej, ověř opravu
+   zástupců a otevření HTML bez duplicitních položek nebo skupin taskbaru.
+7. Znovu spusť Zkontrolovat-integraci.cmd a pošli oba JSONy s popisem výsledků.
+   Volitelné porovnání registrací Firefoxu:
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File Collect-WindowsIntegration.ps1 -BaselineReport "C:\cesta\k\prvnimu.json"
+8. V instalované aplikaci otevři about:8support a spusť GPU test. Pošli i tento
+   JSON. WebRender, GPU sandbox a fungující DirectComposition/HWND zůstávají.
+9. Nakonec odinstaluj pouze OrangeFox. Firefox musí zůstat funkční s vlastními
+   ikonami/registracemi. Pokud byl OrangeFox výchozí, Windows může požádat
+   o novou volbu: vyber ji sám. Staré UserChoice hashe ručně nemaž.
+   Po odinstalaci spusť kontrolní skript ještě jednou.
+
+Test je ruční a jednotlivé systémové volby potvrzuješ ty. Skript pouze čte
+registrace/zástupce a původní WinRT šablonu/barvu, nic automaticky neodesílá.
+Nevytváří ani neodebírá piny a sám nenastavuje výchozí aplikace.
+
+Automatický aktualizátor je vypnutý; opravnou instalaci ověřujeme lokálním
+instalátorem. Tento test sám nepotvrzuje síťové aktualizace ani dlouhodobou
+stabilitu. R3 již na notebooku potvrdilo HW DirectComposition/WebRender na Intelu;
+R4 integrace a běh s aktivní NVIDIA 920M se musí ověřit odděleně.

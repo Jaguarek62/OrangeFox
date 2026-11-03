@@ -77,6 +77,7 @@ if CONFIG["MAKENSISU"]:
             f"{nsis_config_dir}/extensionsLocale.nsh",
             f"--defines-string={CONFIG['NSIS_INSTALLER_DEFINES']}",
             "-DAB_CD=en-US",
+            f"-DMOZ_APP_BASENAME={CONFIG['MOZ_APP_BASENAME']}",
             f"-DTOPOBJDIR={TOPOBJDIR}",
         ],
     )

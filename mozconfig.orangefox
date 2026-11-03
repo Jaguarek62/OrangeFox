@@ -1,0 +1,8 @@
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-orangefox
+ac_add_options --enable-application=browser
+ac_add_options --with-app-name=orangefox
+ac_add_options --with-app-basename=OrangeFox
+ac_add_options --with-branding=browser/branding/orangefox
+ac_add_options --with-distribution-id=org.orangefox
+ac_add_options --disable-updater
+ac_add_options MOZ_STUB_INSTALLER=

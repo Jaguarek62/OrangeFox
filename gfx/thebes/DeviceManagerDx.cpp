@@ -113,12 +113,14 @@ bool DeviceManagerDx::LoadDcomp() {
   MOZ_ASSERT(gfxVars::UseWebRenderANGLE());
   MOZ_ASSERT(gfxVars::UseWebRenderDCompWin());
 
-  if (sDcompCreateDevice2Fn) {
+  if (sDcompCreateDevice2Fn || sDcompCreateDevice3Fn) {
     return true;  // Already loaded.
   }
 
   nsModuleHandle module(LoadLibrarySystem32(L"dcomp.dll"));
   if (!module) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: system dcomp.dll unavailable "
+                        << GetLastError();
     return false;
   }
 
@@ -126,9 +128,13 @@ bool DeviceManagerDx::LoadDcomp() {
       module, "DCompositionCreateDevice2");
   sDcompCreateDevice3Fn = (decltype(DCompositionCreateDevice3)*)GetProcAddress(
       module, "DCompositionCreateDevice3");
-  if (!sDcompCreateDevice2Fn) {
+  if (!sDcompCreateDevice2Fn && !sDcompCreateDevice3Fn) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: no Device2/Device3 factory export";
     return false;
   }
+  gfxCriticalNoteOnce << "OrangeFox DComp: factory exports Device2="
+                      << !!sDcompCreateDevice2Fn
+                      << " Device3=" << !!sDcompCreateDevice3Fn;
 
   // Load optional API for external compositing
   sDcompCreateSurfaceHandleFn =
@@ -627,64 +633,95 @@ void DeviceManagerDx::CreateDirectCompositionDeviceLocked() {
   }
 
   RefPtr<IDXGIDevice> dxgiDevice;
-  if (mCompositorDevice->QueryInterface(
-          IID_PPV_ARGS((IDXGIDevice**)getter_AddRefs(dxgiDevice))) != S_OK) {
+  HRESULT hr = mCompositorDevice->QueryInterface(
+      IID_PPV_ARGS((IDXGIDevice**)getter_AddRefs(dxgiDevice)));
+  if (FAILED(hr) || !dxgiDevice) {
+    gfxCriticalNoteOnce
+        << "OrangeFox DComp: compositor IDXGIDevice unavailable " << hexa(hr);
     return;
   }
 
-  HRESULT hr;
+  hr = E_FAIL;
+  bool usedDevice2 = false;
   RefPtr<IDCompositionDesktopDevice> desktopDevice;
   MOZ_SEH_TRY {
-    hr = sDcompCreateDevice3Fn(
-        dxgiDevice.get(),
-        IID_PPV_ARGS(
-            (IDCompositionDesktopDevice**)getter_AddRefs(desktopDevice)));
-    if (!desktopDevice) {
+    if (sDcompCreateDevice3Fn &&
+        !StaticPrefs::gfx_webrender_dcomp_win_force_device2_AtStartup()) {
+      hr = sDcompCreateDevice3Fn(
+          dxgiDevice.get(),
+          IID_PPV_ARGS(
+              (IDCompositionDesktopDevice**)getter_AddRefs(desktopDevice)));
+    }
+    if ((FAILED(hr) || !desktopDevice) && sDcompCreateDevice2Fn) {
+      usedDevice2 = true;
+      desktopDevice = nullptr;
       hr = sDcompCreateDevice2Fn(
           dxgiDevice.get(),
           IID_PPV_ARGS(
               (IDCompositionDesktopDevice**)getter_AddRefs(desktopDevice)));
     }
   }
-  MOZ_SEH_EXCEPT(EXCEPTION_EXECUTE_HANDLER) { return; }
+  MOZ_SEH_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: factory raised an exception";
+    return;
+  }
 
-  if (!SUCCEEDED(hr)) {
+  if (FAILED(hr) || !desktopDevice) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: factory/DesktopDevice failed "
+                        << hexa(hr);
     return;
   }
 
   RefPtr<IDCompositionDevice2> compositionDevice;
-  if (desktopDevice->QueryInterface(IID_PPV_ARGS(
-          (IDCompositionDevice2**)getter_AddRefs(compositionDevice))) != S_OK) {
+  hr = desktopDevice->QueryInterface(
+      IID_PPV_ARGS((IDCompositionDevice2**)getter_AddRefs(compositionDevice)));
+  if (FAILED(hr) || !compositionDevice) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: IDCompositionDevice2 unavailable "
+                        << hexa(hr);
     return;
   }
 
   // Check if DCompositionTexture is supported
   RefPtr<ID3D11Device> device = mCompositorDevice;
-  const bool supported = [device, compositionDevice] {
-    HRESULT hr;
-    RefPtr<IDCompositionDevice4> dcomp4;
-    hr = compositionDevice->QueryInterface(
-        (IDCompositionDevice4**)getter_AddRefs(dcomp4));
-    if (FAILED(hr)) {
-      return false;
-    }
+  const bool supported =
+      [device, compositionDevice] {
+        if (StaticPrefs::gfx_webrender_dcomp_win_force_device2_AtStartup()) {
+          return false;
+        }
+        HRESULT hr;
+        RefPtr<IDCompositionDevice4> dcomp4;
+        hr = compositionDevice->QueryInterface(
+            (IDCompositionDevice4**)getter_AddRefs(dcomp4));
+        if (FAILED(hr)) {
+          gfxCriticalNoteOnce
+              << "OrangeFox DComp: optional Device4 unavailable " << hexa(hr);
+          return false;
+        }
 
-    BOOL supportCompositionTexture = FALSE;
-    hr = dcomp4->CheckCompositionTextureSupport(device,
-                                                &supportCompositionTexture);
-    if (FAILED(hr)) {
-      return false;
-    }
+        BOOL supportCompositionTexture = FALSE;
+        hr = dcomp4->CheckCompositionTextureSupport(device,
+                                                    &supportCompositionTexture);
+        if (FAILED(hr)) {
+          gfxCriticalNoteOnce
+              << "OrangeFox DComp: CheckCompositionTextureSupport failed "
+              << hexa(hr);
+          return false;
+        }
 
-    if (supportCompositionTexture == FALSE) {
-      return false;
-    }
+        if (supportCompositionTexture == FALSE) {
+          gfxCriticalNoteOnce
+              << "OrangeFox DComp: device has no composition texture support";
+          return false;
+        }
 
-    return true;
-  }();
+        return true;
+      }();
 
   mSupportsDCompositionTexture = supported;
   mDirectCompositionDevice = compositionDevice;
+  gfxCriticalNoteOnce << "OrangeFox DComp: factory=" << (usedDevice2 ? 2 : 3)
+                      << "; Device2/DesktopDevice ready; composition textures="
+                      << supported;
 }
 
 /* static */

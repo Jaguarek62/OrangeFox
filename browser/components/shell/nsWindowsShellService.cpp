@@ -60,6 +60,7 @@
 #include "xpcpublic.h"
 
 #include <comutil.h>
+#include <exdisp.h>
 #include <knownfolders.h>
 #include <mbstring.h>
 #include <objbase.h>
@@ -67,6 +68,8 @@
 #include <uiautomation.h>
 #include <propvarutil.h>
 #include <shellapi.h>
+#include <shldisp.h>
+#include <shlguid.h>
 #include <strsafe.h>
 #include <windows.h>
 #include <windows.foundation.h>
@@ -354,8 +357,9 @@ nsresult nsWindowsShellService::LaunchControlPanelDefaultsSelectionUI() {
       IID_IApplicationAssociationRegistrationUI, (void**)&pAARUI);
   if (SUCCEEDED(hr)) {
     mozilla::UniquePtr<wchar_t[]> appRegName;
-    GetAppRegName(appRegName);
-    hr = pAARUI->LaunchAdvancedAssociationUI(appRegName.get());
+    hr = GetAppRegName(appRegName)
+             ? pAARUI->LaunchAdvancedAssociationUI(appRegName.get())
+             : E_FAIL;
     pAARUI->Release();
   }
   return SUCCEEDED(hr) ? NS_OK : NS_ERROR_FAILURE;
@@ -398,9 +402,12 @@ nsWindowsShellService::CheckAllProgIDsExist(bool* aResult) {
     *aResult = result;
   } else {
     *aResult =
-        CheckProgIDExists(FormatProgID(L"FirefoxURL", aumid.get()).get()) &&
-        CheckProgIDExists(FormatProgID(L"FirefoxHTML", aumid.get()).get()) &&
-        CheckProgIDExists(FormatProgID(L"FirefoxPDF", aumid.get()).get());
+        CheckProgIDExists(
+            FormatProgID(L"" MOZ_APP_BASENAME L"URL", aumid.get()).get()) &&
+        CheckProgIDExists(
+            FormatProgID(L"" MOZ_APP_BASENAME L"HTML", aumid.get()).get()) &&
+        CheckProgIDExists(
+            FormatProgID(L"" MOZ_APP_BASENAME L"PDF", aumid.get()).get());
   }
 
   return NS_OK;
@@ -450,6 +457,9 @@ nsWindowsShellService::CheckCurrentProcessAUMIDForTesting(
 NS_IMETHODIMP
 nsWindowsShellService::CanSetDefaultBrowserUserChoice(bool* aResult) {
   *aResult = false;
+  if (!IsWindows10BuildOrLater(10240)) {
+    return NS_OK;
+  }
 // If the WDBA is not available, this could never succeed.
 #ifdef MOZ_DEFAULT_BROWSER_AGENT
   bool progIDsExist = false;
@@ -478,6 +488,9 @@ class __declspec(novtable) IOpenWithLauncher : public IUnknown {
 NS_IMETHODIMP
 nsWindowsShellService::LaunchSetDefaultAppPicker(const nsAString& aTarget,
                                                  int32_t aFlags) {
+  if (!IsWindows10BuildOrLater(10240)) {
+    return LaunchControlPanelDefaultsSelectionUI();
+  }
   static constexpr GUID IID_IOpenWithLauncher = {
       0x6a283fe2,
       0xecfa,
@@ -693,7 +706,9 @@ nsWindowsShellService::SetDefaultBrowser(bool aForAllUsers) {
   if (NS_SUCCEEDED(rv)) {
     rv = LaunchModernSettingsDialogDefaultApps();
     if (NS_SUCCEEDED(rv)) {
-      HighlightSetDefaultBrowserButton();
+      if (IsWindows10BuildOrLater(10240)) {
+        HighlightSetDefaultBrowserButton();
+      }
     } else {
       // The above call should never really fail, but just in case
       // fall back to showing control panel for all defaults
@@ -1561,6 +1576,10 @@ static nsresult EnsureShellAppsFolderShortcut(
     const nsAString& aAppUserModelId) {
   MOZ_ASSERT(!NS_IsMainThread());
 
+  if (!IsWindows10BuildOrLater(10240)) {
+    return NS_OK;
+  }
+
   // Verify shortcut is visible to `shell:appsfolder`. Shortcut creation -
   // during install or runtime - causes a race between it propagating to the
   // virtual `shell:appsfolder` and attempts to pin via `ITaskbarManager`,
@@ -1573,6 +1592,134 @@ static nsresult EnsureShellAppsFolderShortcut(
   }
 
   return NS_OK;
+}
+
+static bool LegacyTaskbarPinningAllowed() {
+  for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+    for (const auto* policy : {L"NoPinningToTaskbar", L"TaskbarNoPinnedList"}) {
+      DWORD value = 0;
+      DWORD size = sizeof(value);
+      if (RegGetValueW(
+              root, L"Software\\Policies\\Microsoft\\Windows\\Explorer", policy,
+              RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS &&
+          value) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+static nsresult InvokeLegacyTaskbarVerb(const nsString& aPath, UINT aVerbId) {
+  if (!LegacyTaskbarPinningAllowed()) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  const HRESULT apartment = CoInitialize(nullptr);
+  if (FAILED(apartment)) {
+    return NS_ERROR_FAILURE;
+  }
+  const nsresult result = [&]() -> nsresult {
+    nsModuleHandle shell(LoadLibrarySystem32(L"shell32.dll"));
+    WCHAR verbName[100];
+    if (!shell || !LoadStringW(shell, aVerbId, verbName, std::size(verbName))) {
+      return NS_ERROR_NOT_AVAILABLE;
+    }
+    RefPtr<IShellWindows> windows;
+    HRESULT hr =
+        CoCreateInstance(CLSID_ShellWindows, nullptr, CLSCTX_LOCAL_SERVER,
+                         IID_IShellWindows, getter_AddRefs(windows));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    _variant_t location(int(CSIDL_DESKTOP));
+    _variant_t empty;
+    long hwnd;
+    RefPtr<IDispatch> desktop;
+    hr = windows->FindWindowSW(&location, &empty, SWC_DESKTOP, &hwnd,
+                               SWFO_NEEDDISPATCH, getter_AddRefs(desktop));
+    if (FAILED(hr) || !desktop) {
+      return NS_ERROR_NOT_AVAILABLE;
+    }
+    RefPtr<IServiceProvider> provider;
+    hr =
+        desktop->QueryInterface(IID_IServiceProvider, getter_AddRefs(provider));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IShellBrowser> browser;
+    hr = provider->QueryService(SID_STopLevelBrowser, IID_IShellBrowser,
+                                getter_AddRefs(browser));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IShellView> view;
+    hr = browser->QueryActiveShellView(getter_AddRefs(view));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IDispatch> dispatch;
+    hr = view->GetItemObject(SVGIO_BACKGROUND, IID_IDispatch,
+                             getter_AddRefs(dispatch));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IShellFolderViewDual> folderView;
+    hr = dispatch->QueryInterface(IID_IShellFolderViewDual,
+                                  getter_AddRefs(folderView));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IDispatch> application;
+    hr = folderView->get_Application(getter_AddRefs(application));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    RefPtr<IShellDispatch2> shellDispatch;
+    hr = application->QueryInterface(IID_IShellDispatch2,
+                                     getter_AddRefs(shellDispatch));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    wchar_t directory[MAX_PATH];
+    if (wcscpy_s(directory, aPath.get()) || !PathRemoveFileSpecW(directory)) {
+      return NS_ERROR_FAILURE;
+    }
+    _variant_t folderName(directory);
+    RefPtr<Folder> folder;
+    hr = shellDispatch->NameSpace(folderName, getter_AddRefs(folder));
+    if (FAILED(hr) || !folder) {
+      return NS_ERROR_FILE_NOT_FOUND;
+    }
+    _bstr_t fileName(PathFindFileNameW(aPath.get()));
+    RefPtr<FolderItem> item;
+    hr = folder->ParseName(fileName, getter_AddRefs(item));
+    if (FAILED(hr) || !item) {
+      return NS_ERROR_FILE_NOT_FOUND;
+    }
+    RefPtr<FolderItemVerbs> verbs;
+    hr = item->Verbs(getter_AddRefs(verbs));
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    long count;
+    hr = verbs->get_Count(&count);
+    NS_ENSURE_HRESULT(hr, NS_ERROR_FAILURE);
+    for (long i = 0; i < count; ++i) {
+      RefPtr<FolderItemVerb> verb;
+      _variant_t index(i);
+      if (FAILED(verbs->Item(index, getter_AddRefs(verb))) || !verb) {
+        continue;
+      }
+      BSTR name = nullptr;
+      hr = verb->get_Name(&name);
+      BStrPtr ownedName(name);
+      if (SUCCEEDED(hr) && name && !wcscmp(name, verbName)) {
+        return SUCCEEDED(verb->DoIt()) ? NS_OK : NS_ERROR_FAILURE;
+      }
+    }
+    return NS_ERROR_NOT_AVAILABLE;
+  }();
+  CoUninitialize();
+  return result;
+}
+
+static void PinTaskbarShortcut(const nsString& aAumid, const nsString& aPath,
+                               bool aFireAndForget, dom::Promise* aPromise) {
+  MOZ_ASSERT(NS_IsMainThread());
+  if (IsWindows10BuildOrLater(10240)) {
+    shell_windows_taskbar_pin_app_to_taskbar(&aAumid, &aPath, aFireAndForget,
+                                             aPromise);
+    return;
+  }
+  // Explorer automation requires the browser's STA, not the MTA task pool.
+  const nsresult rv = InvokeLegacyTaskbarVerb(aPath, 5386);
+  if (NS_SUCCEEDED(rv)) {
+    aPromise->MaybeResolveWithUndefined();
+  } else {
+    aPromise->MaybeReject(rv);
+  }
 }
 
 /* This function pins a shortcut to the taskbar based on its location. While
@@ -1596,7 +1743,7 @@ nsWindowsShellService::PinShortcutToTaskbar(
   }
 
   // First available on 1809
-  if (!IsWin10Sep2018UpdateOrLater()) {
+  if (IsWindows10BuildOrLater(10240) && !IsWin10Sep2018UpdateOrLater()) {
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -1629,8 +1776,7 @@ nsWindowsShellService::PinShortcutToTaskbar(
 
                   auto shortcut_path = location.shortcutFile->NativePath();
                   if (NS_SUCCEEDED(rv)) {
-                    shell_windows_taskbar_pin_app_to_taskbar(
-                        &aumid, &shortcut_path, false, promise);
+                    PinTaskbarShortcut(aumid, shortcut_path, false, promise);
                   } else {
                     promise->MaybeReject(rv);
                   }
@@ -1649,6 +1795,9 @@ nsWindowsShellService::UnpinShortcutFromTaskbar(
       MOZ_TRY(GetShortcutPaths(aShortcutFolder, aShortcutRelativePath));
 
   mozilla::PathString path = location.shortcutFile->NativePath();
+  if (!IsWindows10BuildOrLater(10240)) {
+    return InvokeLegacyTaskbarVerb(nsString(path), 5387);
+  }
   return shell_windows_taskbar_unpin_shortcut_from_taskbar(&path);
 }
 
@@ -1792,7 +1941,7 @@ static nsresult PinCurrentAppToTaskbarImpl(bool aPrivateBrowsing,
   }
 
   // First available on 1809
-  if (!IsWin10Sep2018UpdateOrLater()) {
+  if (IsWindows10BuildOrLater(10240) && !IsWin10Sep2018UpdateOrLater()) {
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -1868,8 +2017,8 @@ static nsresult PinCurrentAppToTaskbarImpl(bool aPrivateBrowsing,
                   dom::Promise* promise = promiseHolder.get()->get();
 
                   if (rv.isOk()) {
-                    shell_windows_taskbar_pin_app_to_taskbar(
-                        &aumid, &rv.inspect(), aFireAndForget, promise);
+                    PinTaskbarShortcut(aumid, rv.inspect(), aFireAndForget,
+                                       promise);
                   } else {
                     promise->MaybeReject(rv.inspectErr());
                   }
@@ -1892,6 +2041,14 @@ nsWindowsShellService::PinCurrentAppToTaskbar(bool aPrivateBrowsing,
 
 NS_IMETHODIMP
 nsWindowsShellService::CanPinToTaskbar() {
+  if (!IsWindows10BuildOrLater(10240)) {
+    nsModuleHandle shell(LoadLibrarySystem32(L"shell32.dll"));
+    WCHAR verbName[100];
+    return LegacyTaskbarPinningAllowed() && shell &&
+                   LoadStringW(shell, 5386, verbName, std::size(verbName))
+               ? NS_OK
+               : NS_ERROR_NOT_AVAILABLE;
+  }
   // First available on 1809
   if (!IsWin10Sep2018UpdateOrLater()) {
     return NS_ERROR_NOT_AVAILABLE;

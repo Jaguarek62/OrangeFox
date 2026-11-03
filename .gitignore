@@ -73,6 +73,7 @@ testing/web-platform/tests/tools/third_party/pywebsocket3/build
 /.clangd
 /.mozconfig*
 /mozconfig*
+!/mozconfig.orangefox
 /.moz-fast-forward
 /.moz-vendoring
 /old-configure
@@ -433,3 +434,24 @@ CLAUDE.local.md
 # Ignore .json.gz (typically profiles) in the root directory
 # lint-ignore-next-line: git-only
 /*.json.gz
+
+# OrangeFox local diagnostics and generated audit output
+/orangefox/audit/host-exports.json
+/orangefox/audit/audit-summary.json
+/orangefox/audit/tracked-pe-headers.json
+/orangefox/audit/searchfox/
+/orangefox/audit/static/
+/orangefox/audit/static-supplement/
+/orangefox/audit/*-candidates.txt
+/orangefox/audit/BUILD-WINDOWS81-DELIVERY*.txt
+/orangefox/audit/WINDOWS81-HARDWARE-R3.md
+/orangefox/audit/*VALIDATION.txt
+/orangefox/VERIFICATION.txt
+/orangefox/windows81/test-profile*/
+/orangefox/windows81/results/
+
+# Local credentials
+/.env
+/.env.*
+!/.env.example
+/.git-credentials

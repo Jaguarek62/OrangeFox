@@ -135,7 +135,10 @@ export const FirefoxBridgeExtensionUtils = {
   },
 
   getNativeMessagingHostId() {
-    let nativeMessagingHostId = "org.mozilla.firefox_bridge_nmh";
+    let nativeMessagingHostId =
+      AppConstants.MOZ_APP_NAME === "orangefox"
+        ? "org.orangefox.orangefox_bridge_nmh"
+        : "org.mozilla.firefox_bridge_nmh";
     if (AppConstants.NIGHTLY_BUILD) {
       nativeMessagingHostId += "_nightly";
     } else if (AppConstants.MOZ_DEV_EDITION) {
@@ -169,7 +172,7 @@ export const FirefoxBridgeExtensionUtils = {
 
       let jsonContent = {
         name: nativeMessagingHostId,
-        description: "Firefox Native Messaging Host",
+        description: `${AppConstants.MOZ_APP_BASENAME} Native Messaging Host`,
         path: binFile.path,
         type: "stdio",
         allowed_origins: dualBrowserExtensionOrigins,
@@ -202,11 +205,11 @@ export const FirefoxBridgeExtensionUtils = {
     let nmhManifestFolder = null;
     if (AppConstants.platform == "win") {
       // We don't have permission to write to the application install directory
-      // so instead write to %AppData%\Mozilla\Firefox.
+      // so instead write to the application's own roaming directory.
       nmhManifestFolder = PathUtils.join(
         Services.dirsvc.get("AppData", Ci.nsIFile).path,
-        "Mozilla",
-        "Firefox"
+        AppConstants.MOZ_APP_NAME === "orangefox" ? "OrangeFox" : "Mozilla",
+        AppConstants.MOZ_APP_BASENAME
       );
     } else if (AppConstants.platform == "macosx") {
       nmhManifestFolder =
@@ -248,6 +251,12 @@ export const FirefoxBridgeExtensionUtils = {
           regPath + `\\${NATIVE_MESSAGING_HOST_ID}`,
           wrk.ACCESS_ALL
         );
+        if (AppConstants.MOZ_APP_NAME === "orangefox") {
+          wrk.writeStringValue(
+            "OrangeFoxInstallDirectory",
+            Services.dirsvc.get("XREExeF", Ci.nsIFile).parent.path
+          );
+        }
         if (wrk.readStringValue("") == expectedValue) {
           return;
         }

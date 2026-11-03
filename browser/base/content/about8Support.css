@@ -1,0 +1,33 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+body {
+  max-inline-size: 76rem;
+  margin-block: 2rem;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+
+.test-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: var(--space-large);
+}
+
+canvas {
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-medium);
+}
+
+details {
+  margin-block-start: var(--space-large);
+}
+
+pre,
+#save-location {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

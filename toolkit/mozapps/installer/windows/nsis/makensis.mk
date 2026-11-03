@@ -23,7 +23,7 @@ NSIS_STAGE_ARGS = --config-dir=$(CONFIG_DIR) \
   --topsrcdir=$(topsrcdir) \
   --preprocess-locale-script=$(topsrcdir)/toolkit/mozapps/installer/windows/nsis/preprocess-locale.py \
   $(addprefix --locale-arg=,$(PPL_LOCALE_ARGS)) --ab-cd=$(AB_CD) --preprocess-locale \
-  $(NSIS_INSTALLER_DEFINES) $(ACDEFINES) -DTOPOBJDIR=$(topobjdir)
+  $(NSIS_INSTALLER_DEFINES) $(ACDEFINES) -DMOZ_APP_BASENAME="$(MOZ_APP_BASENAME)" -DTOPOBJDIR=$(topobjdir)
 
 ifdef ZIP_IN
 installer:: $(CONFIG_DIR)/setup.exe $(ZIP_IN)

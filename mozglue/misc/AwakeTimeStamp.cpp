@@ -6,6 +6,7 @@
 
 #ifdef XP_WIN
 #  include <windows.h>
+#  include "mozilla/DynamicallyLinkedFunctionPtr.h"
 #endif
 
 #include "mozilla/Assertions.h"
@@ -90,8 +91,15 @@ AwakeTimeStamp AwakeTimeStamp::NowLoRes() {
 }
 
 AwakeTimeStamp AwakeTimeStamp::Now() {
+  static const StaticDynamicallyLinkedFunctionPtr<
+      decltype(&::QueryUnbiasedInterruptTimePrecise)>
+      queryPrecise(L"kernelbase.dll", "QueryUnbiasedInterruptTimePrecise");
+  if (!queryPrecise) {
+    return NowLoRes();
+  }
+
   ULONGLONG interrupt_time;
-  QueryUnbiasedInterruptTimePrecise(&interrupt_time);
+  queryPrecise(&interrupt_time);
 
   return AwakeTimeStamp(interrupt_time / kHNSperUS);
 }

@@ -47,7 +47,8 @@ class StartupInformationHelper {
   void AddJobToAssociate(HANDLE job_handle);
 
   // Will one or more jobs be associated via the wrapped StartupInformation.
-  bool HasJobsToAssociate() { return !job_handle_list_.empty(); }
+  bool HasJobsToAssociate() const;
+  const std::vector<HANDLE>& GetJobHandles() const { return job_handle_list_; }
   // Have handles been provided for secure inheritance?
   bool ShouldInheritHandles() { return inherit_handles_; }
 

@@ -25,7 +25,7 @@
 #include <wchar.h>
 #include <windows.h>
 
-#define APP_REG_NAME_BASE L"Firefox-"
+#define APP_REG_NAME_BASE L"" MOZ_APP_BASENAME L"-"
 
 static bool IsWindowsLogonConnected() {
   WCHAR userName[UNLEN + 1];
@@ -98,7 +98,9 @@ bool LaunchControlPanelDefaultPrograms() {
       L"control.exe /name Microsoft.DefaultPrograms "
       L"/page pageDefaultProgram\\pageAdvancedSettings?pszAppName=%s";
   mozilla::UniquePtr<wchar_t[]> appRegName;
-  GetAppRegName(appRegName);
+  if (!GetAppRegName(appRegName)) {
+    return false;
+  }
   int bufferSize = _scwprintf(paramFormat, appRegName.get());
   ++bufferSize;  // Extra byte for terminating null
   auto params = std::make_unique<wchar_t[]>(bufferSize);
@@ -145,7 +147,9 @@ static bool LaunchMsSettingsProtocol() {
   }
   if (!params) {
     mozilla::UniquePtr<wchar_t[]> appRegName;
-    GetAppRegName(appRegName);
+    if (!GetAppRegName(appRegName)) {
+      return false;
+    }
     const wchar_t* paramFormat =
         IsAppRegistered(HKEY_CURRENT_USER, appRegName.get()) ||
                 !IsAppRegistered(HKEY_LOCAL_MACHINE, appRegName.get())
@@ -165,6 +169,21 @@ static bool LaunchMsSettingsProtocol() {
 }
 
 bool LaunchModernSettingsDialogDefaultApps() {
+  if (!mozilla::IsWindows10BuildOrLater(10240)) {
+    mozilla::UniquePtr<wchar_t[]> appRegName;
+    if (!GetAppRegName(appRegName)) {
+      return false;
+    }
+    RefPtr<IApplicationAssociationRegistrationUI> associationUI;
+    HRESULT hr = CoCreateInstance(CLSID_ApplicationAssociationRegistrationUI,
+                                  nullptr, CLSCTX_INPROC_SERVER,
+                                  IID_IApplicationAssociationRegistrationUI,
+                                  getter_AddRefs(associationUI));
+    if (SUCCEEDED(hr)) {
+      hr = associationUI->LaunchAdvancedAssociationUI(appRegName.get());
+    }
+    return SUCCEEDED(hr) || LaunchControlPanelDefaultPrograms();
+  }
   if (mozilla::IsWin11OrLater()) {
     return LaunchMsSettingsProtocol();
   }
@@ -200,7 +219,7 @@ bool LaunchModernSettingsDialogDefaultApps() {
     pActivator->Release();
     return SUCCEEDED(hr);
   }
-  return true;
+  return false;
 }
 
 static already_AddRefed<IUIAutomationElement> TryFindElementByAutomationId(

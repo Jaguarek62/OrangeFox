@@ -8366,6 +8366,12 @@
   value: true
   mirror: once
 
+# Exercise the Device2 factory and surface path without newer DComp extensions.
+- name: gfx.webrender.dcomp-win.force-device2
+  type: bool
+  value: false
+  mirror: once
+
 - name: gfx.webrender.triple-buffering.enabled
   type: bool
   value: true

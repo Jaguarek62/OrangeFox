@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 export function WebProtocolHandlerRegistrar() {}
 
@@ -364,13 +365,19 @@ WebProtocolHandlerRegistrar.prototype = {
    * @returns {boolean}
    */
   _setOSDefault(protocol) {
+    if (
+      AppConstants.platform === "win" &&
+      !Services.sysinfo.isWindows10BuildOrLater(10240)
+    ) {
+      return false;
+    }
     try {
       let defaultAgent = Cc["@mozilla.org/default-agent;1"].createInstance(
         Ci.nsIDefaultAgent
       );
       defaultAgent.setDefaultExtensionHandlersUserChoice(
         this._getInstallHash(),
-        [protocol, "FirefoxURL"]
+        [protocol, `${Services.appinfo.name}URL`]
       );
       return true;
     } catch (e) {

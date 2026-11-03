@@ -1,0 +1,10 @@
+OrangeFox image assets
+Generated: 2026-10-31
+Mode: built-in image_gen; transparent_background=true
+
+1. orangefox-master.png
+Use case: logo-brand. Asset type: master desktop browser application icon for OrangeFox. Create one original polished icon: an elegant orange fox curled into a compact circular emblem, its broad flowing tail forming a nearly closed ring around a small cream-colored negative-space center. A clear pointed ear and minimal fox muzzle integrated into the upper right silhouette. Bold simple geometric curves with excellent legibility at 16px. Warm orange, tangerine and amber with restrained burnt-orange shading, a small cream face accent. Clean vector-like finish, flat with subtle controlled gradients, premium modern desktop app identity. Center one emblem in a square 1024x1024 canvas with consistent 8 percent transparent padding, genuinely transparent RGBA background. No text, no lettering, no watermark, no surrounding tile, no drop shadow, no globe, no purple, no blue. Do not copy the Firefox logo; create a distinct original OrangeFox mark.
+
+2. orangefox-private-master.png
+Input: orangefox-master.png (edit target)
+Use case: precise-object-edit. Asset type: OrangeFox private browsing application icon. Edit the provided OrangeFox icon, preserving the exact orange fox silhouette, face, curl, colors and proportions. Add a compact charcoal circular privacy badge at the lower right overlapping the fox edge, containing a clean cream masquerade eye mask with two cutout eyeholes. The badge should be clear at small app icon sizes, approximately one third of the emblem width. Keep the full fox plus badge inside a square canvas with comfortable transparent padding. One isolated icon, genuinely transparent RGBA background, no text, no lettering, no purple, no blue, no shadows, no surrounding app tile.

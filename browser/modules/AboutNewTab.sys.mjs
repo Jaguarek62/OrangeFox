@@ -86,6 +86,13 @@ export const AboutNewTab = {
     // on startup.
     lazy.AboutNewTabResourceMapping.init();
 
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      this.toggleActivityStream(true);
+      this.initialized = true;
+      this._activityStreamResolver(null);
+      return;
+    }
+
     // ActivityStream.init() also sets this default,
     // but it is gated behind TOU acceptance, which is too late for
     // about:welcome's first-screen impression.
@@ -184,6 +191,9 @@ export const AboutNewTab = {
    * onBrowserReady - Continues the initialization of Activity Stream after browser is ready.
    */
   async onBrowserReady() {
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      return;
+    }
     if (this.activityStream && this.activityStream.initialized) {
       return;
     }

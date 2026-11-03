@@ -90,6 +90,11 @@ void StartupInformationHelper::AddJobToAssociate(HANDLE job_handle) {
   job_handle_list_.push_back(job_handle);
 }
 
+bool StartupInformationHelper::HasJobsToAssociate() const {
+  return base::win::GetVersion() >= base::win::Version::WIN10 &&
+         !job_handle_list_.empty();
+}
+
 DWORD StartupInformationHelper::CountAttributes() {
   DWORD attribute_count = 0;
   if (mitigations_[0] || mitigations_[1])
@@ -112,7 +117,7 @@ DWORD StartupInformationHelper::CountAttributes() {
     ++attribute_count;
   }
 
-  if (!job_handle_list_.empty())
+  if (HasJobsToAssociate())
     ++attribute_count;
 
   return attribute_count;
@@ -171,7 +176,7 @@ bool StartupInformationHelper::BuildStartupInformation() {
     expected_attributes--;
   }
 
-  if (!job_handle_list_.empty()) {
+  if (HasJobsToAssociate()) {
     if (!startup_info_.UpdateProcThreadAttribute(
             PROC_THREAD_ATTRIBUTE_JOB_LIST, &job_handle_list_[0],
             sizeof(HANDLE) * job_handle_list_.size())) {

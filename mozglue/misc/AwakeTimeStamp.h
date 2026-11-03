@@ -25,8 +25,9 @@ class AwakeTimeDuration;
 // When using NowLoRes(), the timestamp shouldn't be considered to be
 // high-resolution, and is suitable to measure time from a hundred of
 // milliseconds (because of Windows limitations).
-// Now() can be a bit more expensive on Windows, and is precise. Both
-// methods are equivalent on non-Windows.
+// Now() can be more expensive on Windows and uses a precise clock if available.
+// On Windows 8.x, Now() falls back to NowLoRes(). Both methods are equivalent
+// on non-Windows.
 class AwakeTimeStamp {
  public:
   using DurationType = AwakeTimeDuration;

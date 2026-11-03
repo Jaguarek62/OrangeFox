@@ -53,7 +53,12 @@ WindowsDpiInitializationResult WindowsDpiInitialization() {
     DynamicallyLinkedFunctionPtr<SetProcessDpiAwarenessType>
         setProcessDpiAwareness(L"Shcore.dll", "SetProcessDpiAwareness");
     if (!setProcessDpiAwareness) {
-      return WindowsDpiInitializationResult::FindSetProcessDpiAwarenessFailed;
+      DynamicallyLinkedFunctionPtr<decltype(&::SetProcessDPIAware)>
+          setProcessDPIAware(L"user32.dll", "SetProcessDPIAware");
+      if (!setProcessDPIAware || !setProcessDPIAware()) {
+        return WindowsDpiInitializationResult::SetProcessDPIAwareFailed;
+      }
+      return WindowsDpiInitializationResult::Success;
     }
 
     if (FAILED(setProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE))) {

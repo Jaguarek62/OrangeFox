@@ -33,6 +33,7 @@
 #include "mozilla/UniquePtrExtensions.h"
 #include "mozilla/WindowsDpiAwareness.h"
 #include "mozilla/WindowsProcessMitigations.h"
+#include "mozilla/WindowsVersion.h"
 
 namespace mozilla {
 
@@ -1812,6 +1813,10 @@ static Result<Ok, PreXULSkeletonUIError> CreateAndStorePreXULSkeletonUIImpl(
   // global settings are configured before anything can interfere.
   sProcessRuntime = new mscom::ProcessRuntime(
       mscom::ProcessRuntime::ProcessCategory::GeckoBrowserParent);
+
+  if (!IsWin10AnniversaryUpdateOrLater()) {
+    return Err(PreXULSkeletonUIError::Disabled);
+  }
 
   const TimeStamp skeletonStart = TimeStamp::Now();
 

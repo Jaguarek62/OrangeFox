@@ -79,6 +79,20 @@ let JSPROCESSACTORS = {
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
 let JSWINDOWACTORS = {
+  About8Support: {
+    parent: {
+      esModuleURI: "resource:///actors/About8SupportParent.sys.mjs",
+    },
+    child: {
+      esModuleURI: "resource:///actors/About8SupportChild.sys.mjs",
+      events: {
+        DOMDocElementInserted: {},
+      },
+    },
+    matches: ["about:8support"],
+    remoteTypes: ["privilegedabout"],
+  },
+
   Megalist: {
     parent: {
       esModuleURI: "resource://gre/actors/MegalistParent.sys.mjs",

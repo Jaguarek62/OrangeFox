@@ -37,7 +37,10 @@ if (AppConstants.platform == "win") {
   });
 }
 
-const REGPATH = "Software\\Mozilla\\NativeMessagingHosts";
+const REGPATH =
+  AppConstants.MOZ_APP_NAME === "orangefox"
+    ? "Software\\OrangeFox\\NativeMessagingHosts"
+    : "Software\\Mozilla\\NativeMessagingHosts";
 
 const BASE_SCHEMA = "chrome://extensions/content/schemas/manifest.json";
 
@@ -254,6 +257,28 @@ add_task(async function test_nonexistent_manifest() {
 });
 
 const USER_TEST_JSON = PathUtils.join(userDir.path, TYPE_SLUG, "test.json");
+
+add_task(async function test_firefox_registry_is_separate() {
+  if (!registry || AppConstants.MOZ_APP_NAME !== "orangefox") {
+    return;
+  }
+  const foreignManifest = PathUtils.join(userDir.path, "foreign.json");
+  await IOUtils.writeJSON(foreignManifest, {
+    ...templateManifest,
+    name: "foreignapp",
+  });
+  registry.setValue(
+    Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
+    "Software\\Mozilla\\NativeMessagingHosts\\foreignapp",
+    "",
+    foreignManifest
+  );
+  equal(
+    await lookupApplication("foreignapp", context),
+    null,
+    "OrangeFox does not inherit Firefox native host registrations"
+  );
+});
 
 add_task(async function test_nonexistent_manifest_with_registry_entry() {
   if (registry) {

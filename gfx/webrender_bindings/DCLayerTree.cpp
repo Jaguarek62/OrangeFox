@@ -274,6 +274,10 @@ DCLayerTree::DCLayerTree(gl::GLContext* aGL, EGLConfig aEGLConfig,
 DCLayerTree::~DCLayerTree() {
   LOG("DCLayerTree::~DCLayerTree()");
 
+  if (mCompositionTarget) {
+    mCompositionTarget->SetRoot(nullptr);
+    mCompositionDevice->Commit();
+  }
   ReleaseNativeCompositorResources();
 }
 
@@ -338,14 +342,91 @@ bool DCLayerTree::Initialize(HWND aHwnd, nsACString& aError) {
   // Initialize SwapChainInfo
   SupportsSwapChainTearing();
 
-  mCompositionTarget->SetRoot(mRootVisual);
+  hr = mCompositionTarget->SetRoot(mRootVisual);
+  if (FAILED(hr)) {
+    aError.Assign(nsPrintfCString("DCLayerTree(SetRoot failed %lx)", hr));
+    return false;
+  }
   // Set interporation mode to nearest, to ensure 1:1 sampling.
   // By default, a visual inherits the interpolation mode of the parent visual.
   // If no visuals set the interpolation mode, the default for the entire visual
   // tree is nearest neighbor interpolation.
-  mRootVisual->SetBitmapInterpolationMode(
+  hr = mRootVisual->SetBitmapInterpolationMode(
       DCOMPOSITION_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+  if (FAILED(hr)) {
+    aError.Assign(
+        nsPrintfCString("DCLayerTree(Visual2 interpolation failed %lx)", hr));
+    return false;
+  }
+  hr = mCompositionDevice->Commit();
+  if (FAILED(hr)) {
+    aError.Assign(
+        nsPrintfCString("DCLayerTree(initial Commit failed %lx)", hr));
+    return false;
+  }
+  if (mUseLayerCompositor && !ProbeNativeSurfaces()) {
+    DisableNativeCompositor();
+  }
+  gfxCriticalNoteOnce
+      << "OrangeFox DComp: target/Visual2/Commit ready; native surfaces="
+      << mUseLayerCompositor;
   return true;
+}
+
+bool DCLayerTree::ProbeNativeSurfaces() {
+  RefPtr<IDCompositionSurface> surface;
+  HRESULT hr = mCompositionDevice->CreateSurface(
+      1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_ALPHA_MODE_IGNORE,
+      getter_AddRefs(surface));
+  if (FAILED(hr) || !surface) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: CreateSurface unavailable "
+                        << gfx::hexa(hr);
+    return false;
+  }
+  RefPtr<IDCompositionRectangleClip> clip;
+  hr = mCompositionDevice->CreateRectangleClip(getter_AddRefs(clip));
+  if (FAILED(hr) || !clip) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: rectangle clip unavailable "
+                        << gfx::hexa(hr);
+    return false;
+  }
+  hr = clip->SetTopLeftRadiusX(0.0f);
+  if (FAILED(hr)) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: clip radius unavailable "
+                        << gfx::hexa(hr);
+    return false;
+  }
+  RECT rect{0, 0, 1, 1};
+  POINT offset;
+  RefPtr<ID3D11Texture2D> texture;
+  hr = surface->BeginDraw(&rect, __uuidof(ID3D11Texture2D),
+                          (void**)getter_AddRefs(texture), &offset);
+  if (FAILED(hr) || !texture) {
+    gfxCriticalNoteOnce
+        << "OrangeFox DComp: BeginDraw/ID3D11Texture2D unavailable "
+        << gfx::hexa(hr);
+    if (SUCCEEDED(hr)) {
+      surface->EndDraw();
+    }
+    return false;
+  }
+  const auto& egl = gl::GLContextEGL::Cast(mGL)->mEgl;
+  const EGLint attributes[]{LOCAL_EGL_WIDTH, 1, LOCAL_EGL_HEIGHT, 1,
+                            LOCAL_EGL_NONE};
+  EGLSurface eglSurface = egl->fCreatePbufferFromClientBuffer(
+      LOCAL_EGL_D3D_TEXTURE_ANGLE, texture.get(), mEGLConfig, attributes);
+  const bool valid = eglSurface != EGL_NO_SURFACE;
+  if (valid) {
+    egl->fDestroySurface(eglSurface);
+  } else {
+    gfxCriticalNoteOnce << "OrangeFox DComp: ANGLE surface interop unavailable "
+                        << gfx::hexa(egl->mLib->fGetError());
+  }
+  hr = surface->EndDraw();
+  if (FAILED(hr)) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: EndDraw failed " << gfx::hexa(hr);
+  }
+  return valid && SUCCEEDED(hr);
 }
 
 bool FlagsSupportsOverlays(UINT flags) {
@@ -377,8 +458,6 @@ bool CheckOverlayColorSpaceSupport(DXGI_FORMAT aDxgiFormat,
 }
 
 bool DCLayerTree::InitializeVideoOverlaySupport() {
-  MOZ_ASSERT(IsWin10AnniversaryUpdateOrLater());
-
   HRESULT hr;
 
   hr = mDevice->QueryInterface(
@@ -506,15 +585,31 @@ DCSurface* DCLayerTree::GetSurface(wr::NativeSurfaceId aId) const {
   return surface_it->second.get();
 }
 
-void DCLayerTree::SetDefaultSwapChain(IDXGISwapChain1* aSwapChain) {
+bool DCLayerTree::SetDefaultSwapChain(IDXGISwapChain1* aSwapChain) {
   LOG("DCLayerTree::SetDefaultSwapChain()");
 
-  mRootVisual->AddVisual(mDefaultSwapChainVisual, TRUE, nullptr);
-  mDefaultSwapChainVisual->SetContent(aSwapChain);
+  HRESULT hr;
+  if (!mDefaultSwapChainAttached) {
+    hr = mRootVisual->AddVisual(mDefaultSwapChainVisual, TRUE, nullptr);
+    if (FAILED(hr)) {
+      gfxCriticalNoteOnce << "OrangeFox DComp: AddVisual failed "
+                          << gfx::hexa(hr);
+      return false;
+    }
+    mDefaultSwapChainAttached = true;
+  }
+  hr = mDefaultSwapChainVisual->SetContent(aSwapChain);
+  if (FAILED(hr)) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: SetContent(swapchain) failed "
+                        << gfx::hexa(hr);
+    return false;
+  }
   // Default SwapChain's visual does not need linear interporation.
   mDefaultSwapChainVisual->SetBitmapInterpolationMode(
       DCOMPOSITION_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
   mPendingCommit = true;
+  gfxCriticalNoteOnce << "OrangeFox DComp: composition swapchain attached";
+  return true;
 }
 
 void DCLayerTree::MaybeUpdateDebug() {
@@ -904,7 +999,9 @@ DCSurface* DCExternalSurfaceWrapper::EnsureSurfaceForExternalImage(
   // Apply color management.
 
   [&]() {
-    if (!StaticPrefs::gfx_webrender_dcomp_color_manage_with_filters()) return;
+    if (!StaticPrefs::gfx_webrender_dcomp_color_manage_with_filters() ||
+        StaticPrefs::gfx_webrender_dcomp_win_force_device2_AtStartup())
+      return;
 
     const auto cmsMode = GfxColorManagementMode();
     if (cmsMode == CMSMode::Off) return;
@@ -1980,7 +2077,11 @@ void DCSwapChain::Present(const wr::DeviceIntRect* aDirtyRects,
       }
     }
   } else {
-    mSwapChain->Present(0, flags);
+    hr = mSwapChain->Present(0, flags);
+  }
+  if (SUCCEEDED(hr) && hr != DXGI_STATUS_OCCLUDED) {
+    gfxCriticalNoteOnce
+        << "OrangeFox DComp: native swapchain Present succeeded";
   }
 
   if (mFirstPresent) {
@@ -2156,7 +2257,13 @@ void DCLayerCompositionSurface::Present(const wr::DeviceIntRect* aDirtyRects,
     return;
   }
 
-  mCompositionSurface->EndDraw();
+  const HRESULT hr = mCompositionSurface->EndDraw();
+  if (SUCCEEDED(hr)) {
+    gfxCriticalNoteOnce << "OrangeFox DComp: native surface EndDraw succeeded";
+  } else {
+    gfxCriticalNoteOnce << "OrangeFox DComp: native surface EndDraw failed "
+                        << gfx::hexa(hr);
+  }
 
   if (!mEGLSurface) {
     return;

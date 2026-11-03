@@ -30,6 +30,9 @@ run-if = [
 
 ["browser_doesAppNeedPin.js"]
 
+["browser_windows81Integration.js"]
+run-if = ["os == 'win'"]
+
 ["browser_headless_screenshot_1.js"]
 support-files = [
   "head.js",

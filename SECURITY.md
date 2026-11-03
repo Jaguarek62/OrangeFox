@@ -1,22 +1,37 @@
-# Firefox Security FAQ
+# OrangeFox security policy
 
-General information about security at Mozilla is available at [https://www.mozilla.org/en-US/security/](https://www.mozilla.org/en-US/security/).
+OrangeFox is an independent experimental browser based on Firefox / Gecko.
+OrangeFox 0.1 Beta on `win8-11` is the current development line. `vista-7` is
+experimental compatibility development and is not a supported, working Vista/7
+release. Neither branch has a guaranteed security support lifetime.
 
-## I want to report a security bug\!
+The initial source release is based on Gecko `161.0a1` at the revision recorded
+in [README.md](README.md). Publishing this snapshot does not establish that it
+contains every subsequent upstream security fix. The automatic updater is
+disabled, so users must obtain and install updates manually.
 
-Please report Firefox bugs in our Bugzilla instance by using [our bug bounty form](https://bugzilla.mozilla.org/form.client.bounty). Be aware that your e-mail address will be made public. See our [Bugzilla etiquette](https://bugzilla.mozilla.org/page.cgi?id=etiquette.html) for more.
+## Report a vulnerability privately
 
-## Do you have a bounty program?
+Use GitHub's private vulnerability reporting for this repository:
+[Report a vulnerability](https://github.com/Jaguarek62/OrangeFox/security/advisories/new).
+The repository's Security tab also provides this entry point. If it is
+unavailable, do not post exploit details or private data in a public issue.
 
-We have two:
+Include the affected branch and version, a minimal reproduction, expected and
+actual behavior, and the impact. Remove credentials, browsing history, personal
+paths and unrelated system information from attachments. Keep exploit details
+private while the report is assessed.
 
-* Firefox browsers fall under the [Firefox bug bounty program](https://www.mozilla.org/en-US/security/client-bug-bounty/) which is handled on Bugzilla.
-* The general [Mozilla Security Bug Bounty Program](https://www.mozilla.org/en-US/security/bug-bounty/) also covers other products and services and is on HackerOne.
+OrangeFox does not operate a bug bounty program or promise a response deadline.
+Mozilla's bounty programs do not automatically cover OrangeFox-specific changes.
 
-## I have a question\! Who can help?
+## Shared upstream issues
 
-Questions regarding security bugs or our bounty programs can be directed to [security@mozilla.com](mailto:security@mozilla.com). An encryption key for sending [GPG encrypted mails](https://www.mozilla.org/en-US/security/#pgpkey) is also available.
+If the issue affects unmodified Firefox / Gecko, use Mozilla's
+[security reporting process](https://www.mozilla.org/security/).
+The original [Mozilla security policy](orangefox/upstream/SECURITY.mozilla.md) is
+preserved for reference. Coordinate any downstream report privately rather than
+publishing details of an unresolved upstream issue.
 
-## Where can I find security advisories?
-
-We publish [Firefox security advisories](https://www.mozilla.org/en-US/security/known-vulnerabilities/firefox/) for all released versions of Firefox Desktop. For other products including Firefox for iOS and Android please refer to the [overview](https://www.mozilla.org/en-US/security/advisories/).
+See [LICENSE](LICENSE) and the in-tree license notices for the terms covering
+Mozilla and third-party source. This policy does not change those terms.

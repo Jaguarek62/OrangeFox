@@ -108,7 +108,14 @@ if CONFIG["OS_ARCH"] == "WINNT":
         "WindowsUnicode.cpp",
     ]
 
-    OS_LIBS += ["dbghelp", "oleaut32", "ole32", "mincore"]
+    OS_LIBS += [
+        "dbghelp",
+        "oleaut32",
+        "ole32",
+        "kernel32",
+        "version",
+        "synchronization",
+    ]
 
     if not CONFIG["JS_STANDALONE"]:
         SOURCES += [

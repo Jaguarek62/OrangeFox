@@ -18,6 +18,7 @@ ChromeUtils.defineESModuleGetters(this, {
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   ProcessType: "resource://gre/modules/ProcessType.sys.mjs",
+  WindowsCodecSupport: "resource://gre/modules/WindowsCodecSupport.sys.mjs",
 });
 
 window.addEventListener("load", function onload() {
@@ -113,6 +114,9 @@ var snapshotFormatters = {
     ).path;
     $("supportLink").href = data.supportURL;
     let version = AppConstants.MOZ_APP_VERSION_DISPLAY;
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      version = `OrangeFox ${Services.prefs.getStringPref("orangefox.product.version")} (Gecko ${Services.appinfo.platformVersion})`;
+    }
     if (data.vendor) {
       version += " (" + data.vendor + ")";
     }
@@ -1243,6 +1247,7 @@ var snapshotFormatters = {
         codecSWEncodeText,
         codecHWEncodeText,
         lackOfExtensionText,
+        storeUnavailableText,
       ] = await document.l10n.formatValues([
         "media-codec-support-supported",
         "media-codec-support-unsupported",
@@ -1252,6 +1257,7 @@ var snapshotFormatters = {
         "media-codec-support-sw-encoding",
         "media-codec-support-hw-encoding",
         "media-codec-support-lack-of-extension",
+        "media-codec-store-unavailable",
       ]);
 
       function formatCodecRowHeader(a, b, c, d, e) {
@@ -1323,15 +1329,11 @@ var snapshotFormatters = {
           "td",
           swEncode ? supportText : unsupportedText
         );
-        // Microsoft Store product page for each codec's extension.
-        const extensionStoreURLs = {
-          AV1: "ms-windows-store://pdp/?ProductId=9MVZQVXJBQ9V",
-          HEVC: "ms-windows-store://pdp/?ProductId=9NMZLZ57R3T7",
-        };
+        const storeURL = WindowsCodecSupport.getStoreURL(codec);
         let hwCell = $.new("td", [
-          $.new("a", lackOfExtensionText, null, {
-            href: extensionStoreURLs[codec],
-          }),
+          storeURL
+            ? $.new("a", lackOfExtensionText, null, { href: storeURL })
+            : $.new("span", storeUnavailableText),
         ]);
         if (swDecode) {
           swDecodeCell.classList.add("supported");
@@ -1349,7 +1351,7 @@ var snapshotFormatters = {
           swDecodeCell,
           hwCell,
           swEncodeCell,
-          hwCell,
+          hwCell.cloneNode(true),
         ]);
       }
 

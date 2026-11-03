@@ -425,6 +425,9 @@ class BaseAboutNewTabRedirector {
    * the newtab page has no effect on the result of this function.
    */
   get defaultURL() {
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      return "resource://orangefox-newtab/orangefoxNewTab.html";
+    }
     if (this.remoteRendererEnabled) {
       return "resource://newtab/data/content/remote-renderer-host.html";
     }
@@ -486,10 +489,16 @@ export class AboutNewTabRedirectorParent extends BaseAboutNewTabRedirector {
 
     ChromeUtils.registerWindowActor("AboutNewTab", {
       parent: {
-        esModuleURI: "resource:///actors/AboutNewTabParent.sys.mjs",
+        esModuleURI:
+          AppConstants.MOZ_APP_NAME === "orangefox"
+            ? "resource:///actors/OrangeFoxNewTabParent.sys.mjs"
+            : "resource:///actors/AboutNewTabParent.sys.mjs",
       },
       child: {
-        esModuleURI: "resource:///actors/AboutNewTabChild.sys.mjs",
+        esModuleURI:
+          AppConstants.MOZ_APP_NAME === "orangefox"
+            ? "resource:///actors/OrangeFoxNewTabChild.sys.mjs"
+            : "resource:///actors/AboutNewTabChild.sys.mjs",
         events: {
           DOMDocElementInserted: {},
           DOMContentLoaded: { capture: true },
@@ -553,7 +562,7 @@ export class AboutNewTabRedirectorParent extends BaseAboutNewTabRedirector {
     );
     resultChannel.originalURI = uri;
 
-    if (!this.#addonInitialized) {
+    if (!this.#addonInitialized && AppConstants.MOZ_APP_NAME !== "orangefox") {
       return this.#getSuspendedChannel(resultChannel);
     }
 
@@ -595,7 +604,13 @@ export class AboutNewTabRedirectorChild extends BaseAboutNewTabRedirector {
 
     let pageURI;
 
-    if (uri.spec.startsWith("about:home")) {
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      AboutHomeStartupCacheChild.disqualifyCache();
+      pageURI =
+        uri.spec.startsWith("about:home") || lazy.BUILTIN_NEWTAB_ENABLED
+          ? Services.io.newURI(this.defaultURL)
+          : this.getChromeURI(uri);
+    } else if (uri.spec.startsWith("about:home")) {
       let cacheChannel = AboutHomeStartupCacheChild.maybeGetCachedPageChannel(
         uri,
         loadInfo

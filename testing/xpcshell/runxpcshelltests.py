@@ -2343,7 +2343,10 @@ class XPCShellTests:
         # test harness.
         appDirKey = None
         if "appname" in self.mozInfo:
-            appDirKey = self.mozInfo["appname"] + "-appdir"
+            appName = self.mozInfo["appname"]
+            if appName == "orangefox":
+                appName = "firefox"
+            appDirKey = appName + "-appdir"
 
         # We have to do this before we run tests that depend on having the node
         # http/2 server.

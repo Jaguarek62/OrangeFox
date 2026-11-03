@@ -238,7 +238,8 @@ bool ApplyProcessMitigationsToCurrentProcess(MitigationFlags starting_flags,
   }
 
   // Enable dynamic code policies.
-  if (!IsRunning32bitEmulatedOnArm64() &&
+  if (version >= base::win::Version::WIN8_1 &&
+      !IsRunning32bitEmulatedOnArm64() &&
       (flags & MITIGATION_DYNAMIC_CODE_DISABLE)) {
     // Verify caller is not accidentally setting both mutually exclusive
     // policies.
@@ -254,7 +255,8 @@ bool ApplyProcessMitigationsToCurrentProcess(MitigationFlags starting_flags,
   }
 
   // Enable font policies.
-  if (flags & MITIGATION_NONSYSTEM_FONT_DISABLE) {
+  if (version >= base::win::Version::WIN10 &&
+      (flags & MITIGATION_NONSYSTEM_FONT_DISABLE)) {
     PROCESS_MITIGATION_FONT_DISABLE_POLICY policy = {};
     policy.DisableNonSystemFonts = true;
 
@@ -587,7 +589,8 @@ void ConvertProcessMitigationsToPolicy(MitigationFlags flags,
 void ConvertProcessMitigationsToComponentFilter(MitigationFlags flags,
                                                 COMPONENT_FILTER* filter) {
   filter->ComponentFlags = 0;
-  if (flags & MITIGATION_KTM_COMPONENT) {
+  if (base::win::GetVersion() >= base::win::Version::WIN10 &&
+      (flags & MITIGATION_KTM_COMPONENT)) {
     filter->ComponentFlags = COMPONENT_KTM;
   }
 }

@@ -1,0 +1,105 @@
+Restore suspended-process job assignment and policy version gates for Windows 8/8.1.
+
+diff --git a/sandbox/win/src/process_mitigations.cc b/sandbox/win/src/process_mitigations.cc
+index 57fdcf5c4d..99e28811e5 100644
+--- a/sandbox/win/src/process_mitigations.cc
++++ b/sandbox/win/src/process_mitigations.cc
+@@ -238,7 +238,8 @@ bool ApplyProcessMitigationsToCurrentProcess(MitigationFlags starting_flags,
+   }
+ 
+   // Enable dynamic code policies.
+-  if (!IsRunning32bitEmulatedOnArm64() &&
++  if (version >= base::win::Version::WIN8_1 &&
++      !IsRunning32bitEmulatedOnArm64() &&
+       (flags & MITIGATION_DYNAMIC_CODE_DISABLE)) {
+     // Verify caller is not accidentally setting both mutually exclusive
+     // policies.
+@@ -254,7 +255,8 @@ bool ApplyProcessMitigationsToCurrentProcess(MitigationFlags starting_flags,
+   }
+ 
+   // Enable font policies.
+-  if (flags & MITIGATION_NONSYSTEM_FONT_DISABLE) {
++  if (version >= base::win::Version::WIN10 &&
++      (flags & MITIGATION_NONSYSTEM_FONT_DISABLE)) {
+     PROCESS_MITIGATION_FONT_DISABLE_POLICY policy = {};
+     policy.DisableNonSystemFonts = true;
+ 
+@@ -587,7 +589,8 @@ void ConvertProcessMitigationsToPolicy(MitigationFlags flags,
+ void ConvertProcessMitigationsToComponentFilter(MitigationFlags flags,
+                                                 COMPONENT_FILTER* filter) {
+   filter->ComponentFlags = 0;
+-  if (flags & MITIGATION_KTM_COMPONENT) {
++  if (base::win::GetVersion() >= base::win::Version::WIN10 &&
++      (flags & MITIGATION_KTM_COMPONENT)) {
+     filter->ComponentFlags = COMPONENT_KTM;
+   }
+ }
+diff --git a/sandbox/win/src/startup_information_helper.cc b/sandbox/win/src/startup_information_helper.cc
+index c09a9b1c82..938072982f 100644
+--- a/sandbox/win/src/startup_information_helper.cc
++++ b/sandbox/win/src/startup_information_helper.cc
+@@ -90,6 +90,11 @@ void StartupInformationHelper::AddJobToAssociate(HANDLE job_handle) {
+   job_handle_list_.push_back(job_handle);
+ }
+ 
++bool StartupInformationHelper::HasJobsToAssociate() const {
++  return base::win::GetVersion() >= base::win::Version::WIN10 &&
++         !job_handle_list_.empty();
++}
++
+ DWORD StartupInformationHelper::CountAttributes() {
+   DWORD attribute_count = 0;
+   if (mitigations_[0] || mitigations_[1])
+@@ -112,7 +117,7 @@ DWORD StartupInformationHelper::CountAttributes() {
+     ++attribute_count;
+   }
+ 
+-  if (!job_handle_list_.empty())
++  if (HasJobsToAssociate())
+     ++attribute_count;
+ 
+   return attribute_count;
+@@ -171,7 +176,7 @@ bool StartupInformationHelper::BuildStartupInformation() {
+     expected_attributes--;
+   }
+ 
+-  if (!job_handle_list_.empty()) {
++  if (HasJobsToAssociate()) {
+     if (!startup_info_.UpdateProcThreadAttribute(
+             PROC_THREAD_ATTRIBUTE_JOB_LIST, &job_handle_list_[0],
+             sizeof(HANDLE) * job_handle_list_.size())) {
+diff --git a/sandbox/win/src/startup_information_helper.h b/sandbox/win/src/startup_information_helper.h
+index 0888927054..a66749d08c 100644
+--- a/sandbox/win/src/startup_information_helper.h
++++ b/sandbox/win/src/startup_information_helper.h
+@@ -47,7 +47,8 @@ class StartupInformationHelper {
+   void AddJobToAssociate(HANDLE job_handle);
+ 
+   // Will one or more jobs be associated via the wrapped StartupInformation.
+-  bool HasJobsToAssociate() { return !job_handle_list_.empty(); }
++  bool HasJobsToAssociate() const;
++  const std::vector<HANDLE>& GetJobHandles() const { return job_handle_list_; }
+   // Have handles been provided for secure inheritance?
+   bool ShouldInheritHandles() { return inherit_handles_; }
+ 
+diff --git a/sandbox/win/src/target_process.cc b/sandbox/win/src/target_process.cc
+index 74a63e1d0c..7d6a36e2c1 100644
+--- a/sandbox/win/src/target_process.cc
++++ b/sandbox/win/src/target_process.cc
+@@ -214,6 +214,16 @@ ResultCode TargetProcess::Create(
+ 
+   base::win::ScopedProcessInformation process_info(temp_process_info);
+ 
++  if (!startup_info_helper->HasJobsToAssociate()) {
++    for (HANDLE job : startup_info_helper->GetJobHandles()) {
++      if (!::AssignProcessToJobObject(job, process_info.process_handle())) {
++        *win_error = ::GetLastError();
++        ::TerminateProcess(process_info.process_handle(), 0);
++        return SBOX_ERROR_ASSIGN_PROCESS_TO_JOB_OBJECT;
++      }
++    }
++  }
++
+   // Change the token of the main thread of the new process for the
+   // impersonation token with more rights. This allows the target to start;
+   // otherwise it will crash too early for us to help.

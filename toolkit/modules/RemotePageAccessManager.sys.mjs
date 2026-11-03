@@ -28,6 +28,9 @@ export let RemotePageAccessManager = {
    * single asterisk element ["*"], then all values are permitted.
    */
   accessMap: {
+    "about:8support": {
+      RPMSendQuery: ["About8Support:Begin", "About8Support:Finish"],
+    },
     "about:certerror": {
       RPMSendAsyncMessage: [
         "Browser:EnableOnlineMode",
@@ -70,6 +73,12 @@ export let RemotePageAccessManager = {
       RPMIsSSLKeyLoggingEnabled: ["*"],
     },
     "about:home": {
+      RPMSendQuery: [
+        "OrangeFoxNewTab:GetState",
+        "OrangeFoxNewTab:Search",
+        "OrangeFoxNewTab:AddShortcut",
+        "OrangeFoxNewTab:SetBackground",
+      ],
       RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
       RPMAddMessageListener: ["ActivityStream:MainToContent"],
       RPMGetFormatURLPref: ["app.support.baseURL"],
@@ -163,6 +172,12 @@ export let RemotePageAccessManager = {
       RPMGetIntPref: ["network.trr.mode", "security.dialog_enable_delay"],
     },
     "about:newtab": {
+      RPMSendQuery: [
+        "OrangeFoxNewTab:GetState",
+        "OrangeFoxNewTab:Search",
+        "OrangeFoxNewTab:AddShortcut",
+        "OrangeFoxNewTab:SetBackground",
+      ],
       RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
       RPMAddMessageListener: ["ActivityStream:MainToContent"],
       RPMGetFormatURLPref: ["app.support.baseURL"],

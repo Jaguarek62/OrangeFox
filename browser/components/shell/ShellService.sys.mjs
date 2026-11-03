@@ -343,7 +343,8 @@ let ShellServiceInternal = {
       "AppXd4nrz8ff68srnhf9t5a8sbjyar1cr723", // Another pre-Blink Edge identifier. See Bug 1858729.
       "Brave", // For "BraveFile".
       "Chrome", // For "ChromeHTML".
-      "Firefox", // For "FirefoxHTML-*" or "FirefoxPDF-*".  Need to take from other installations of Firefox!
+      "Firefox", // For other Firefox installations.
+      Services.appinfo.name,
       "IE", // Best guess.
       "MSEdge", // For "MSEdgePDF".  Edgium.
       "Opera", // For "OperaStable", presumably varying with channel.
@@ -396,6 +397,10 @@ let ShellServiceInternal = {
       throw new Error("Windows-only");
     }
 
+    if (this._isLegacyWindows()) {
+      throw new Error("Use Windows Default Programs on Windows 8.x");
+    }
+
     lazy.log.info("Setting Firefox as default using UserChoice");
 
     let telemetryResult = "ErrOther";
@@ -419,7 +424,7 @@ let ShellServiceInternal = {
       ) {
         if (this._shouldSetDefaultPDFHandler()) {
           lazy.log.info("Setting Firefox as default PDF handler");
-          extraFileExtensions.push(".pdf", "FirefoxPDF");
+          extraFileExtensions.push(".pdf", `${Services.appinfo.name}PDF`);
         } else {
           lazy.log.info("Not setting Firefox as default PDF handler");
         }
@@ -446,6 +451,9 @@ let ShellServiceInternal = {
   },
 
   async setAsDefaultPDFHandlerUserChoice() {
+    if (AppConstants.platform === "win" && this._isLegacyWindows()) {
+      throw new Error("Use Windows Default Programs on Windows 8.x");
+    }
     if (AppConstants.platform != "win") {
       throw new Error("Windows-only");
     }
@@ -454,7 +462,7 @@ let ShellServiceInternal = {
     try {
       this.defaultAgent.setDefaultExtensionHandlersUserChoice(aumi, [
         ".pdf",
-        "FirefoxPDF",
+        `${Services.appinfo.name}PDF`,
       ]);
     } catch (err) {
       this._throwForWDBAResult(err.result || Cr.NS_ERROR_FAILURE);
@@ -490,6 +498,7 @@ let ShellServiceInternal = {
     // On Windows, our best chance is to set UserChoice, so try that first.
     if (
       AppConstants.platform == "win" &&
+      !this._isLegacyWindows() &&
       Services.prefs.getBoolPref("browser.shell.setDefaultBrowserUserChoice")
     ) {
       try {
@@ -532,6 +541,10 @@ let ShellServiceInternal = {
    */
   _isWindows11() {
     return Services.sysinfo.isWindows10BuildOrLater(22000);
+  },
+
+  _isLegacyWindows() {
+    return !Services.sysinfo.isWindows10BuildOrLater(10240);
   },
 
   /**
@@ -640,6 +653,11 @@ let ShellServiceInternal = {
   async _setAsDefaultPDFHandlerWin(onlyIfKnownBrowser, openInFirefox) {
     if (onlyIfKnownBrowser && !this.getDefaultPDFHandler().knownBrowser) {
       return false;
+    }
+
+    if (this._isLegacyWindows()) {
+      this.shellService.setDefaultBrowser(false);
+      return true;
     }
 
     // Tracks the last method attempted and whether its API call succeeded.
@@ -767,6 +785,11 @@ let ShellServiceInternal = {
       throw new Error(
         `No URL provided and no DEFAULT_PROTOCOL_URLS fallback for protocol: ${protocol}`
       );
+    }
+
+    if (this._isLegacyWindows()) {
+      this.shellService.setDefaultBrowser(false);
+      return;
     }
 
     // Arm the round-trip for once the user picks a default: the OS hands `url`

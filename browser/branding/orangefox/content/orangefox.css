@@ -1,0 +1,99 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@media not (forced-colors) {
+  :root:is(:not([lwtheme]), [builtintheme]) {
+    --color-accent-primary: light-dark(#b64b0a, #ffad70);
+    --color-accent-primary-hover: light-dark(#963c06, #ffc191);
+    --color-accent-primary-active: light-dark(#763006, #ffd1ae);
+    --color-accent-primary-selected: light-dark(#8b3805, #ffd1ae);
+    --button-text-color-primary: light-dark(#ffffff, #251b15);
+    --focus-outline-color: var(--color-accent-primary);
+    --link-color: var(--color-accent-primary);
+    --link-color-hover: var(--color-accent-primary-hover);
+    --link-color-active: var(--color-accent-primary-active);
+    --toolbox-background-color: light-dark(#f5e9dd, #251e19);
+    --toolbox-background-color-inactive: light-dark(#f3eeea, #262320);
+    --toolbox-text-color: light-dark(#38291e, #f6e9df);
+    --toolbox-text-color-inactive: light-dark(#64564c, #bdafa4);
+    --toolbar-background-color: light-dark(#fffaf5, #302720);
+    --toolbar-text-color: light-dark(#38291e, #f6e9df);
+    --toolbar-field-background-color: light-dark(#fffefd, #211b17);
+    --toolbar-field-text-color: var(--toolbar-text-color);
+    --toolbar-field-border-color: light-dark(#dec8b6, #67503f);
+    --toolbar-field-focus-border-color: var(--color-accent-primary);
+    --toolbarbutton-icon-fill-attention: var(--color-accent-primary);
+    --toolbarbutton-icon-fill: var(--toolbar-text-color);
+    --tab-background-color-selected: light-dark(#fffefd, #49372a);
+    --tab-border-color-selected: light-dark(#d5b294, #98603c);
+    --tab-box-shadow-selected: 0 0 0 1px var(--tab-border-color-selected), inset 0 2px var(--color-accent-primary);
+    --chrome-content-separator-color: light-dark(#dec8b6, #574337);
+    --sidebar-background-color: var(--toolbar-background-color);
+    --sidebar-text-color: var(--toolbar-text-color);
+
+    #navigator-toolbox {
+      color-scheme: var(--toolbar-color-scheme);
+      background-image: none;
+      background-color: var(--toolbox-background-color);
+      color: var(--toolbox-text-color);
+
+      &:-moz-window-inactive {
+        background-color: var(--toolbox-background-color-inactive);
+        color: var(--toolbox-text-color-inactive);
+      }
+    }
+  }
+}
+
+:root[windows8caption] {
+  --window-controls-size: 105px;
+
+  .titlebar-buttonbox-container {
+    align-items: start;
+  }
+
+  .titlebar-button {
+    min-width: 30px;
+    min-height: 22px;
+    padding: 3px 8px;
+    font:
+      10px/1 Marlett,
+      sans-serif;
+  }
+
+  .titlebar-min {
+    content: "0";
+  }
+
+  .titlebar-max {
+    content: "1";
+  }
+
+  .titlebar-restore {
+    content: "2";
+  }
+
+  .titlebar-close {
+    min-width: 45px;
+    content: "r";
+
+    @media not (forced-colors) {
+      background-color: #c75050;
+      color: white;
+
+      &:hover {
+        background-color: #b32c2c;
+      }
+
+      &:hover:active {
+        background-color: #8c2020;
+      }
+
+      &:-moz-window-inactive:not(:hover) {
+        background-color: color-mix(in srgb, currentColor 12%, transparent);
+        color: inherit;
+      }
+    }
+  }
+}

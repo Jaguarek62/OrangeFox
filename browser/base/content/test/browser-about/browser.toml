@@ -5,6 +5,19 @@ support-files = [
   "dummy_page.html",
 ]
 
+["browser_about8Support.js"]
+
+["browser_legacyWindows.js"]
+support-files = [
+  "file_legacyWindows.html",
+  "file_legacyWindows.png",
+  "file_userAgent.sjs",
+]
+
+["browser_orangefoxTheme.js"]
+
+["browser_orangefoxBeta.js"]
+
 ["browser_aboutCertError.js"]
 
 ["browser_aboutCertError_accesskey.js"]

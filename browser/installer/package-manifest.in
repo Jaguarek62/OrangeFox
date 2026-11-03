@@ -96,6 +96,7 @@
 @BINPATH@/@MOZ_CHILD_PROCESS_NAME@
 @BINPATH@/@DLL_PREFIX@InstallationDirLayout@DLL_SUFFIX@
 @BINPATH@/installation_dir_layout/versioned/@DLL_PREFIX@InstallationDirLayout@DLL_SUFFIX@
+#ifndef MOZ_ORANGEFOX_WINDOWS81
 #if MOZ_PACKAGE_MSVC_DLLS
 @BINPATH@/@MSVC_C_RUNTIME_DLL@
 #ifdef MSVC_C_RUNTIME_1_DLL
@@ -103,6 +104,16 @@
 #endif
 @BINPATH@/@MSVC_CXX_RUNTIME_DLL@
 @BINPATH@/@MSVC_CXX_RUNTIME_ATOMIC_WAIT_DLL@
+#endif
+#endif
+#ifdef MOZ_ORANGEFOX_WINDOWS81
+@BINPATH@/msvcp140_1.dll
+@BINPATH@/ucrtbase.dll
+@BINPATH@/api-ms-win-*.dll
+@BINPATH@/msvcp140.dll
+@BINPATH@/msvcp140_atomic_wait.dll
+@BINPATH@/vcruntime140.dll
+@BINPATH@/vcruntime140_1.dll
 #endif
 ; Windows App SDK DLLs
 @BINPATH@/@DLL_PREFIX@CoreMessagingXP@DLL_SUFFIX@
@@ -150,7 +161,7 @@
 ; [Base Browser Files]
 #ifndef XP_UNIX
 @BINPATH@/@MOZ_APP_NAME@.exe
-@BINPATH@/firefox.VisualElementsManifest.xml
+@BINPATH@/@MOZ_APP_NAME@.VisualElementsManifest.xml
 @BINPATH@/browser/VisualElements/VisualElements_150.png
 @BINPATH@/browser/VisualElements/VisualElements_70.png
 @BINPATH@/private_browsing.exe

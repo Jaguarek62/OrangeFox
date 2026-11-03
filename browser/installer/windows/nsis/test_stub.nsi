@@ -52,10 +52,10 @@ Function AttachConsole
     ${EndIf}
 FunctionEnd
 
-; ${AtLeastWin10} is a macro provided by WinVer.nsh that can act as the predicate of a LogicLib
+; ${AtLeastWin8} is a macro provided by WinVer.nsh that can act as the predicate of a LogicLib
 ; control statement. This macro redefinition makes this test mockable
-Var MockAtLeastWin10
-!define /redef AtLeastWin10 `$MockAtLeastWin10 IsMockedAsTrue ""`
+Var MockAtLeastWin8
+!define /redef AtLeastWin8 `$MockAtLeastWin8 IsMockedAsTrue ""`
 
 ; See stub.nsi for the real version of CheckCpuSupportsSSE
 Var MockCpuHasSSE
@@ -228,9 +228,9 @@ Function .onInit
     Return
 FunctionEnd
 
-; Expect installation to abort if windows version < 10
+; Expect installation to abort if windows version < 8
 Function TestDontInstallOnOldWindows
-    StrCpy $MockAtLeastWin10 'false'
+    StrCpy $MockAtLeastWin8 'false'
     StrCpy $MockCpuHasSSE '1'
     StrCpy $AbortInstallation ''
     StrCpy $ExitCode "Unknown"
@@ -241,9 +241,9 @@ Function TestDontInstallOnOldWindows
 FunctionEnd
 
 
-; Expect installation to abort on processor without SSE, WIndows 10+ version
+; Expect installation to abort on processor without SSE, Windows 8+ version
 Function TestDontInstallOnNewWindowsWithoutSSE
-    StrCpy $MockAtLeastWin10 'true'
+    StrCpy $MockAtLeastWin8 'true'
     StrCpy $MockCpuHasSSE '0'
     StrCpy $AbortInstallation ''
     StrCpy $ExitCode "Unknown"
@@ -252,9 +252,9 @@ Function TestDontInstallOnNewWindowsWithoutSSE
     !insertmacro AssertEqual AbortInstallation "true"
 FunctionEnd
 
-; Expect installation to abort on processor without SSE, Windows <10 version
+; Expect installation to abort on processor without SSE, Windows <8 version
 Function TestDontInstallOnOldWindowsWithoutSSE
-    StrCpy $MockAtLeastWin10 'false'
+    StrCpy $MockAtLeastWin8 'false'
     StrCpy $MockCpuHasSSE '0'
     StrCpy $AbortInstallation ''
     StrCpy $ExitCode "Unknown"
@@ -267,12 +267,16 @@ FunctionEnd
 ; Expect to find a known supported architecture for Windows
 Function TestGetArchToInstall
     StrCpy $TestBreakpointNumber "${TestBreakpointArchToInstall}"
-    StrCpy $MockAtLeastWin10 'true'
+    StrCpy $MockAtLeastWin8 'true'
     StrCpy $MockCpuHasSSE '1'
+    StrCpy $AbortInstallation 'Unknown'
+    StrCpy $ExitCode 'Unknown'
     StrCpy $INSTDIR "Unknown"
     StrCpy $ArchToInstall "Unknown"
 
     Call CommonOnInit
+    !insertmacro AssertEqual AbortInstallation "false"
+    !insertmacro AssertEqual ExitCode "Unknown"
     ${Switch} $ArchToInstall
         ${Case} "${ARCH_X86}"
             ; OK, fall through
@@ -304,7 +308,7 @@ FunctionEnd
 Function TestMaintServiceCfg
     StrCpy $TestBreakpointNumber "${TestBreakpointMaintService}"
     StrCpy $CheckboxInstallMaintSvc 'Unknown'
-    StrCpy $MockAtLeastWin10 'true'
+    StrCpy $MockAtLeastWin8 'true'
     StrCpy $MockCpuHasSSE '1'
 
     Call CommonOnInit
@@ -316,7 +320,7 @@ FunctionEnd
 Function TestCanWriteToDirSuccess
     StrCpy $TestBreakpointNumber "${TestBreakpointCanWriteToDir}"
     StrCpy $MockCanWrite 'true'
-    StrCpy $MockAtLeastWin10 'true'
+    StrCpy $MockAtLeastWin8 'true'
     StrCpy $MockCpuHasSSE '1'
     StrCpy $CanWriteToInstallDir "Unknown"
     StrCpy $AbortInstallation "false"
@@ -332,7 +336,7 @@ FunctionEnd
 Function TestCanWriteToDirFail
     StrCpy $TestBreakpointNumber "${TestBreakpointCanWriteToDir}"
     StrCpy $MockCanWrite 'false'
-    StrCpy $MockAtLeastWin10 'true'
+    StrCpy $MockAtLeastWin8 'true'
     StrCpy $MockCpuHasSSE '1'
     StrCpy $CanWriteToInstallDir "Unknown"
     StrCpy $AbortInstallation "false"

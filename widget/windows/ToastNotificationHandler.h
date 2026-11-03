@@ -80,7 +80,8 @@ class ToastNotificationHandler final : public nsISupports {
   nsString ActionArgsJSONString(
       const nsString& aAction,
       const nsString& aOpaqueRelaunchData /* = u""_ns */);
-  nsresult CreateToastXmlString(const nsAString& aImageURL, nsAString& aString);
+  nsresult CreateToastXmlString(const nsAString& aImageURL, nsAString& aString,
+                                bool aForceLegacyTemplate);
 
   nsresult GetWindowsTag(nsAString& aWindowsTag);
   nsresult SetWindowsTag(const nsAString& aWindowsTag);
@@ -151,7 +152,8 @@ class ToastNotificationHandler final : public nsISupports {
   void HandleCloseFromSystem();
 
   bool CreateWindowsNotificationFromXml(ComPtr<IXmlDocument>& aToastXml);
-  ComPtr<IXmlDocument> CreateToastXmlDocument();
+  ComPtr<IXmlDocument> CreateToastXmlDocument(
+      bool aForceLegacyTemplate = false);
 
   HRESULT OnActivate(const ComPtr<IToastNotification>& notification,
                      const ComPtr<IInspectable>& inspectable);

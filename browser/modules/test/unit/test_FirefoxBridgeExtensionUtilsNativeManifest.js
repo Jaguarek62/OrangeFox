@@ -92,7 +92,7 @@ add_setup(async function () {
 function getExpectedOutput() {
   return {
     name: NATIVE_MESSAGING_HOST_ID,
-    description: "Firefox Native Messaging Host",
+    description: `${AppConstants.MOZ_APP_BASENAME} Native Messaging Host`,
     path: binFile.path,
     type: "stdio",
     allowed_origins: DUAL_BROWSER_EXTENSION_ORIGIN,
@@ -106,12 +106,12 @@ function DumpWindowsRegistry() {
   if (AppConstants.platform == "win") {
     function bufferPrint(line) {
       let regPath = line.trimStart();
-      if (regPath.includes(":")) {
+      if (regPath.startsWith(": ")) {
         // After trimming white space, keys are formatted as
         // ": <key> (<value_type>)". We can assume it's only ever
         // going to be of type REG_SZ for this test.
         key = regPath.slice(2, regPath.length - " (REG_SZ)".length);
-      } else {
+      } else if (!regPath.includes(":")) {
         pathBuffer.push(regPath);
       }
     }
@@ -230,13 +230,16 @@ add_task(async function test_maybeWriteManifestFilesDirDoesNotExist() {
 
 add_task(async function test_ensureRegistered() {
   let expectedJSONDirPath = null;
-  let nativeHostId = "org.mozilla.firefox_bridge_nmh";
+  let nativeHostId =
+    AppConstants.MOZ_APP_NAME === "orangefox"
+      ? "org.orangefox.orangefox_bridge_nmh"
+      : "org.mozilla.firefox_bridge_nmh";
   if (AppConstants.NIGHTLY_BUILD) {
-    nativeHostId = "org.mozilla.firefox_bridge_nmh_nightly";
+    nativeHostId += "_nightly";
   } else if (AppConstants.MOZ_DEV_EDITION) {
-    nativeHostId = "org.mozilla.firefox_bridge_nmh_dev";
+    nativeHostId += "_dev";
   } else if (AppConstants.IS_ESR) {
-    nativeHostId = "org.mozilla.firefox_bridge_nmh_esr";
+    nativeHostId += "_esr";
   }
 
   if (AppConstants.platform == "macosx") {
@@ -247,7 +250,9 @@ add_task(async function test_ensureRegistered() {
   } else if (AppConstants.platform == "win") {
     expectedJSONDirPath = PathUtils.joinRelative(
       appDir.path,
-      "Mozilla\\Firefox"
+      AppConstants.MOZ_APP_NAME === "orangefox"
+        ? "OrangeFox\\OrangeFox"
+        : "Mozilla\\Firefox"
     );
     resetMockRegistry();
   } else {
@@ -261,9 +266,28 @@ add_task(async function test_ensureRegistered() {
   );
 
   await FirefoxBridgeExtensionUtils.ensureRegistered();
+  if (
+    AppConstants.platform === "win" &&
+    AppConstants.MOZ_APP_NAME === "orangefox"
+  ) {
+    const owner = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
+      Ci.nsIWindowsRegKey
+    );
+    owner.open(
+      owner.ROOT_KEY_CURRENT_USER,
+      `Software\\Google\\Chrome\\NativeMessagingHosts\\${nativeHostId}`,
+      owner.ACCESS_READ
+    );
+    Assert.equal(
+      owner.readStringValue("OrangeFoxInstallDirectory"),
+      binFile.parent.path,
+      "Uninstaller can identify the owning installation"
+    );
+    owner.close();
+  }
   let realOutput = {
     name: nativeHostId,
-    description: "Firefox Native Messaging Host",
+    description: `${AppConstants.MOZ_APP_BASENAME} Native Messaging Host`,
     path: binFile.path,
     type: "stdio",
     allowed_origins: FirefoxBridgeExtensionUtils.getExtensionOrigins(),

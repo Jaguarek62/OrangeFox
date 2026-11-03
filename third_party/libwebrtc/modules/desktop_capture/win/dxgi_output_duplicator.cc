@@ -29,6 +29,7 @@
 #include "modules/desktop_capture/win/desktop_capture_utils.h"
 #include "modules/desktop_capture/win/dxgi_texture_mapping.h"
 #include "modules/desktop_capture/win/dxgi_texture_staging.h"
+#include "modules/desktop_capture/win/screen_capture_utils.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/string_utils.h"
@@ -165,13 +166,11 @@ bool DxgiOutputDuplicator::ContainsMouseCursor(
   // The DXGI_OUTDUPL_POINTER_POSITION structure that describes the most recent
   // mouse position is only valid if the LastMouseUpdateTime member is a non-
   // zero value.
-  if (frame_info.LastMouseUpdateTime.QuadPart == 0)
-    return false;
+  if (frame_info.LastMouseUpdateTime.QuadPart == 0) return false;
 
   // Ignore cases when the mouse shape has changed and not the position.
   const bool new_pointer_shape = (frame_info.PointerShapeBufferSize != 0);
-  if (new_pointer_shape)
-    return false;
+  if (new_pointer_shape) return false;
 
   // The mouse cursor has moved and we can now query if the mouse pointer is
   // drawn onto the desktop image or not to decide if we must draw the mouse
@@ -188,8 +187,7 @@ bool DxgiOutputDuplicator::ContainsMouseCursor(
   return cursor_embedded_in_frame;
 }
 
-bool DxgiOutputDuplicator::Duplicate(Context* context,
-                                     DesktopVector offset,
+bool DxgiOutputDuplicator::Duplicate(Context* context, DesktopVector offset,
                                      SharedDesktopFrame* target) {
   RTC_DCHECK(duplication_);
   RTC_DCHECK(texture_);
@@ -236,10 +234,10 @@ bool DxgiOutputDuplicator::Duplicate(Context* context,
     // reinitialization by the |DxgiDuplicatorController|.
     if (!source.size().equals(unrotated_size_)) {
       RTC_LOG(LS_WARNING) << "Captured frame size " << source.size().width()
-                        << "x" << source.size().height()
-                        << " does not match expected size "
-                        << unrotated_size_.width() << "x"
-                        << unrotated_size_.height();
+                          << "x" << source.size().height()
+                          << " does not match expected size "
+                          << unrotated_size_.width() << "x"
+                          << unrotated_size_.height();
       return false;
     }
     if (rotation_ != Rotation::CLOCK_WISE_0) {
@@ -307,8 +305,7 @@ DesktopRect DxgiOutputDuplicator::GetUntranslatedDesktopRect() const {
 }
 
 void DxgiOutputDuplicator::DetectUpdatedRegion(
-    const DXGI_OUTDUPL_FRAME_INFO& frame_info,
-    DesktopRegion* updated_region) {
+    const DXGI_OUTDUPL_FRAME_INFO& frame_info, DesktopRegion* updated_region) {
   if (DoDetectUpdatedRegion(frame_info, updated_region)) {
     // Make sure even a region returned by Windows API is out of the scope of
     // desktop_rect_, we still won't export it to the target DesktopFrame.
@@ -319,8 +316,7 @@ void DxgiOutputDuplicator::DetectUpdatedRegion(
 }
 
 bool DxgiOutputDuplicator::DoDetectUpdatedRegion(
-    const DXGI_OUTDUPL_FRAME_INFO& frame_info,
-    DesktopRegion* updated_region) {
+    const DXGI_OUTDUPL_FRAME_INFO& frame_info, DesktopRegion* updated_region) {
   RTC_DCHECK(updated_region);
   updated_region->Clear();
   if (frame_info.TotalMetadataBufferSize == 0) {
@@ -441,14 +437,7 @@ int64_t DxgiOutputDuplicator::num_frames_captured() const {
 }
 
 std::optional<float> DxgiOutputDuplicator::device_scale_factor() const {
-  DEVICE_SCALE_FACTOR device_scale_factor = DEVICE_SCALE_FACTOR_INVALID;
-  HRESULT hr = GetScaleFactorForMonitor(monitor_, &device_scale_factor);
-  if (FAILED(hr)) {
-    RTC_LOG(LS_ERROR) << "Failed to get scale factor for monitor: " << hr;
-    return std::nullopt;
-  }
-  RTC_DCHECK(device_scale_factor != DEVICE_SCALE_FACTOR_INVALID);
-  return static_cast<float>(device_scale_factor) / 100.0f;
+  return GetScaleFactorForMonitor(monitor_);
 }
 
 void DxgiOutputDuplicator::TranslateRect(const DesktopVector& position) {

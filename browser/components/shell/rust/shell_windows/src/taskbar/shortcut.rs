@@ -19,7 +19,6 @@ use std::{
 };
 use windows::{
     core::{Error as WinError, Interface, PCWSTR},
-    Storage::UserDataPaths,
     Win32::{
         Foundation::{E_FAIL, MAX_PATH},
         Storage::{
@@ -27,11 +26,14 @@ use windows::{
             Packaging::Appx::APPLICATION_USER_MODEL_ID_MAX_LENGTH,
         },
         System::Com::{
-            CoCreateInstance, IPersistFile,
+            CoCreateInstance, CoTaskMemFree, IPersistFile,
             StructuredStorage::{PropVariantClear, PropVariantToString},
             CLSCTX_INPROC_SERVER, STGM,
         },
-        UI::Shell::{IShellLinkW, PropertiesSystem::IPropertyStore, ShellLink as ShellLinkClsid},
+        UI::Shell::{
+            FOLDERID_RoamingAppData, IShellLinkW, PropertiesSystem::IPropertyStore,
+            SHGetKnownFolderPath, ShellLink as ShellLinkClsid, KF_FLAG_DEFAULT,
+        },
     },
 };
 
@@ -62,10 +64,13 @@ pub fn is_app_pinned(
 
     log::trace!("Current exe path: {exe_path:?}\nPrivate exe path: {pb_exe_path:?}");
 
-    let appdata_folder = UserDataPaths::GetDefault()
-        .and_then(|paths| paths.RoamingAppData())
-        .map(|path| PathBuf::from(path.to_os_string()))
-        .map_err(IsPinnedError::GetAppData)?;
+    let appdata_folder = unsafe {
+        let path = SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, None)
+            .map_err(IsPinnedError::GetAppData)?;
+        let folder = PathBuf::from(OsString::from_wide(path.as_wide()));
+        CoTaskMemFree(Some(path.0.cast()));
+        folder
+    };
     let taskbar_shortcut_folder =
         appdata_folder.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
 

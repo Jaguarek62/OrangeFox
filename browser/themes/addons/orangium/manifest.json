@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": { "id": "orangium@orangefox.org" }
+  },
+  "name": "Orangium",
+  "description": "A quiet dark theme with warm OrangeFox accents.",
+  "author": "OrangeFox",
+  "version": "0.1.0",
+  "icons": { "32": "icon.png" },
+  "theme": {
+    "properties": {
+      "color_scheme": "dark",
+      "content_color_scheme": "dark"
+    }
+  }
+}
