@@ -368,15 +368,8 @@ bool FFmpegVideoDecoder<LIBAV_VER>::VulkanDirectDecodeExportEnabled() {
     if (!mLib->av_hwframe_map) {
       return false;
     }
-    // Keep direct export disabled on bundled ffvpx until lavc is greater than
-    // MOZ_FFMPEG_MIN_LAVC_FOR_VULKAN_DMABUF (62.29.101); then remove this #if.
-#    if defined(FFVPX_VERSION) && \
-        LIBAVCODEC_VERSION_INT <= MOZ_FFMPEG_MIN_LAVC_FOR_VULKAN_DMABUF
-    return false;
-#    else
     return StaticPrefs::
         media_hardware_video_decoding_vulkan_direct_export_enabled_AtStartup();
-#    endif
   }();
   return exportEnabled;
 }
@@ -499,18 +492,43 @@ int FFmpegVideoDecoder<LIBAV_VER>::ChooseVulkanPixelFormatFromContext(
           (mVulkanDecoder.mDrmModifiers[0] == DRM_FORMAT_MOD_LINEAR) &&
           (mVulkanDecoder.mDrmModifiers.size() == 1);
     }
-    // Forced BL means ImageFormatProperties2 rejected YCbCr tiled modifiers, so
-    // the decode image cannot reliably use DRM-modifier tiling. Keep BL only
-    // for the copy-path export buffers; skip direct export (avoids GL import
-    // hangs and a useless LINEAR decode path that would double-copy).
-    if (VulkanDirectDecodeExportEnabled() &&
-        mVulkanDecoder.mForcedNvidiaBlockLinear) {
-      FFMPEGV_LOG(
-          "[VULKAN] Direct export disabled: forced NVIDIA BL after "
-          "ImageFormatProperties2 left only LINEAR");
-    }
-    if (VulkanDirectDecodeExportEnabled() &&
-        !mVulkanDecoder.mForcedNvidiaBlockLinear && !drmModsAreLinearOrEmpty) {
+    const auto directExportBlocked = [this]() {
+      // Forced BL means ImageFormatProperties2 rejected YCbCr tiled
+      // modifiers, so the decode image cannot reliably use DRM-modifier
+      // tiling. Keep BL only for the copy-path export buffers; skip direct
+      // export (avoids GL import hangs and a useless LINEAR decode path that
+      // would double-copy).
+      if (mVulkanDecoder.mForcedNvidiaBlockLinear) {
+        FFMPEGV_LOG(
+            "[VULKAN] Direct export disabled: forced NVIDIA BL after "
+            "ImageFormatProperties2 left only LINEAR");
+        return true;
+      }
+#    ifndef FFVPX_VERSION
+      const unsigned avcodecVersion = mLib->avcodec_version();
+      // FFmpeg 25e187f849 fixes DRM export; libavcodec 62.29.101 can
+      // still identify a build without it.
+      if (avcodecVersion <= AV_VERSION_INT(62, 29, 101)) {
+        FFMPEGV_LOG(
+            "[VULKAN] Direct export disabled: system FFmpeg with libavcodec "
+            "62.29.101 or older may cause video corruption or crashes. "
+            "Using copy");
+        return true;
+      }
+      // FFmpeg b7e835e06913 fixes DISTINCT DPB modifier handling; ffvpx has
+      // it.
+      if (mVulkanDecoder.mNegotiatedCompositorDecoderVendorID == 0x1002 &&
+          avcodecVersion < AV_VERSION_INT(63, 20, 101)) {
+        FFMPEGV_LOG(
+            "[VULKAN] Direct export disabled: system FFmpeg older than "
+            "63.20.101 may cause video corruption on AMD GPUs. Using copy");
+        return true;
+      }
+#    endif
+      return false;
+    };
+    if (VulkanDirectDecodeExportEnabled() && !directExportBlocked() &&
+        !drmModsAreLinearOrEmpty) {
       void* const originalCreatePnext = hwfc->create_pnext;
       int formatCount = 0;
       while (formatCount < AV_NUM_DATA_POINTERS &&

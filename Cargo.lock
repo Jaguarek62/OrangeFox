@@ -39,7 +39,6 @@ dependencies = [
  "chrono",
  "context_id",
  "error-support",
- "mockall",
  "mockito",
  "once_cell",
  "parking_lot",
@@ -407,6 +406,7 @@ dependencies = [
  "core-foundation 0.10.0",
  "devd-rs",
  "env_logger",
+ "icu_segmenter",
  "libc",
  "libudev",
  "log",
@@ -1423,6 +1423,7 @@ dependencies = [
  "phf",
  "phf_codegen",
  "rand",
+ "regex",
  "serde",
  "serde_json",
  "sha2",
@@ -2097,9 +2098,9 @@ dependencies = [
 
 [[package]]
 name = "encoding_rs"
-version = "0.8.40"
+version = "0.8.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a7a45518d2863d18aa47f4a0cf9faec2aa4304cc09df5e41299f276b3ad135e"
+checksum = "89253175e704ab869b04f9db224d38630e0211a53841a79181deae0889e169f5"
 dependencies = [
  "any_all_workaround",
  "cfg-if",
@@ -3369,11 +3370,11 @@ dependencies = [
 
 [[package]]
 name = "happy-eyeballs"
-version = "1.0.0"
-source = "git+https://github.com/mozilla/happy-eyeballs?tag=v1.0.0#2e1a2d7a7a30dd07ca3c0fc6fa2475565e5c39a8"
+version = "2.0.0"
+source = "git+https://github.com/mozilla/happy-eyeballs?tag=v2.0.0#e1cafefc315469ffca8d4302523eb6f012147aa9"
 dependencies = [
- "log",
  "thiserror 2.0.12",
+ "tracing",
  "url",
 ]
 
@@ -3390,6 +3391,7 @@ dependencies = [
  "serde",
  "static_prefs",
  "thin-vec",
+ "tracing",
  "xpcom",
 ]
 
@@ -3767,6 +3769,7 @@ dependencies = [
  "tinystr",
  "utf16_iter",
  "utf8_iter",
+ "utf_types",
  "zerovec",
 ]
 
@@ -3781,6 +3784,9 @@ dependencies = [
  "displaydoc",
  "potential_utf",
  "serde",
+ "utf16_iter",
+ "utf8_iter",
+ "utf_types",
  "yoke",
  "zerofrom",
  "zerovec",
@@ -3834,6 +3840,7 @@ dependencies = [
  "smallvec",
  "utf16_iter",
  "utf8_iter",
+ "utf_types",
  "write16",
  "zerovec",
 ]
@@ -3996,6 +4003,7 @@ dependencies = [
 name = "init_rust_components"
 version = "0.1.0"
 dependencies = [
+ "error-support",
  "nss-as",
  "uniffi",
  "viaduct",
@@ -4733,6 +4741,7 @@ version = "0.1.0"
 dependencies = [
  "ads-client",
  "autofill",
+ "context_id",
  "crashtest",
  "db-crypto",
  "error-support",
@@ -4804,11 +4813,13 @@ name = "merino"
 version = "0.1.0"
 dependencies = [
  "error-support",
+ "parking_lot",
  "serde",
  "serde_json",
  "thiserror 2.0.12",
  "uniffi",
  "url",
+ "uuid",
  "viaduct",
 ]
 
@@ -6378,9 +6389,9 @@ checksum = "8b870d8c151b6f2fb93e84a13146138f05d02ed11c7e7c54f8826aaaf7c9f184"
 
 [[package]]
 name = "pkcs11-bindings"
-version = "0.1.8"
+version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f81e0ffd4db150990a30013e47ebeeab2a71cfb27d1cbd83d1ec43d7b297e0c1"
+checksum = "adb7d797cd3cf312516cb173e4fdae8eb954ce1b2f18bdbd29d32a28f1e9972b"
 dependencies = [
  "bindgen 0.73.1",
 ]
@@ -8976,17 +8987,27 @@ dependencies = [
 
 [[package]]
 name = "utf16_iter"
-version = "1.0.5"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
 dependencies = [
- "icu_collections",
+ "utf_types",
 ]
 
 [[package]]
 name = "utf8_iter"
-version = "1.0.4"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0"
 dependencies = [
- "icu_collections",
+ "utf_types",
 ]
+
+[[package]]
+name = "utf_types"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
@@ -9285,10 +9306,10 @@ dependencies = [
  "bincode",
  "bitflags 2.10.0",
  "byteorder",
- "crossbeam-channel",
  "euclid",
  "malloc_size_of_derive",
  "peek-poke",
+ "rustc-hash 2.1.1",
  "serde",
  "serde_bytes",
  "serde_derive",
@@ -9339,9 +9360,9 @@ dependencies = [
 
 [[package]]
 name = "webrtc-sdp"
-version = "0.3.16"
+version = "0.3.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3cb8ad9952ef7f45bd25dc9dbd67abea423839235aae154e2b50e08443630475"
+checksum = "f621fded8dbc9e43fcab63e78bdbdf47f7f26a73278d3768d37bbace8803eff6"
 dependencies = [
  "log",
  "url",

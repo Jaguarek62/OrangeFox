@@ -3,13 +3,12 @@
 ![OrangeFox](browser/branding/orangefox/default128.png)
 
 OrangeFox is an independent desktop browser based on Mozilla Firefox / Gecko.
-This first public source release preserves OrangeFox 0.1 Beta, including its
+OrangeFox 0.1 Beta includes its
 Windows 8/8.1 compatibility patches, orange accents, Orangium dark theme,
 lightweight new tab page and Windows shell integration.
 
 This is an experimental project, maintained independently of Mozilla. It is not
-an official Mozilla product. This publication contains source code; no binary
-release is being published with it.
+an official Mozilla product.
 
 ## Branches
 
@@ -29,14 +28,21 @@ feature or the final Beta installer on that OS. See the
 ## Upstream provenance
 
 - Upstream repository: [mozilla-firefox/firefox](https://github.com/mozilla-firefox/firefox).
-- Exact base commit: [`a5df22d986d4b626f771b4f8885241941601c35c`](https://github.com/mozilla-firefox/firefox/commit/a5df22d986d4b626f771b4f8885241941601c35c).
-- Upstream commit date: 2026-10-31.
-- Gecko and internal application version: `161.0a1`.
+- Original OrangeFox base: [`a5df22d986d4b626f771b4f8885241941601c35c`](https://github.com/mozilla-firefox/firefox/commit/a5df22d986d4b626f771b4f8885241941601c35c).
+- Current upstream snapshot: [`33abb900fc1646fef2e5ffed2d6b22e806ae10c1`](https://github.com/mozilla-firefox/firefox/commit/33abb900fc1646fef2e5ffed2d6b22e806ae10c1), 2026-11-11.
+- Gecko and internal application version: `162.0a1` (development snapshot).
 - OrangeFox product version: `0.1 Beta`.
 
-The initial publication does not update Gecko. Firefox-compatible web and add-on
+The original history and Windows compatibility patches are retained. See the
+[November update audit](orangefox/audit/UPDATE-20261111.md) for validation and
+limitations of this snapshot. Firefox-compatible web and add-on
 identifiers remain where required for compatibility. Alternative upstream
 branding and third-party source are retained with their notices.
+
+OrangeBlock is a bundled, user-disableable fork of uBlock Origin 1.76.0, with its
+own identity and orange icons. It preserves an already active official uBlock
+Origin installation. Attribution, GPL terms and complete upstream source are
+included; see [OrangeBlock source information](orangefox/third_party/orangeblock/README.md).
 
 ## Build from source
 

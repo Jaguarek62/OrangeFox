@@ -190,6 +190,9 @@ fail-if =  [
   "vertical_tab", # Bug 1932787, fails in the "vertical-tabs" variant
 ]
 
+["browser_moveTab.js"]
+tags = "vertical-tabs"
+
 ["browser_move_externally_opened_tabs_telemetry.js"]
 
 ["browser_multiselect_tabs_active_tab_selected_by_default.js"]
@@ -448,9 +451,6 @@ tags = "vertical-tabs"
 
 ["browser_tabCloseProbes.js"]
 tags = "vertical-tabs"
-fail-if = [
-  "vertical_tab", # Bug 1976110, fails in the "vertical-tabs" variant
-]
 
 ["browser_tabCloseSpacer.js"]
 skip-if = [
@@ -582,6 +582,8 @@ skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && a11y_checks", # Bug 2010318
 ]
 
+["browser_tab_scroll_into_view_vertical.js"]
+
 ["browser_tab_splitview.js"]
 
 ["browser_tab_splitview_about_opentabs.js"]
@@ -672,6 +674,9 @@ skip-if = [
 
 ["browser_url_prefilled_on_startup.js"]
 support-files = ["startup-delayed-redirect.sjs"]
+
+["browser_vertical_tab_animations.js"]
+tags = "vertical-tabs"
 
 ["browser_viewSourceInTabOnViewSource.js"]
 

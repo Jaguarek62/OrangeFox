@@ -55,7 +55,6 @@ import com.google.android.material.R as materialR
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlin.getValue
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.menu.Menu
@@ -77,6 +76,9 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.CustomizeMenuPopup
 import org.mozilla.fenix.components.menu.compose.MenuDialogBottomSheet
 import org.mozilla.fenix.components.menu.compose.MenuHandleState
+import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
+import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration
+import org.mozilla.fenix.components.menu.configuration.HomeMenuConfiguration
 import org.mozilla.fenix.components.menu.middleware.MenuMiddleware
 import org.mozilla.fenix.components.menu.middleware.MenuTelemetryMiddleware
 import org.mozilla.fenix.ext.components
@@ -285,7 +287,7 @@ class MenuFragment : BottomSheetDialogFragment() {
                         showCustomizeMenuPopup = false
                         nav(
                             id = R.id.menuFragment,
-                            directions = MenuFragmentDirections.actionMenuFragmentToFenixCustomizeMenuFragment(),
+                            directions = MenuFragmentDirections.actionMenuFragmentToCustomizeMenuFragment(),
                             options = NavOptions.Builder().setPopUpTo(R.id.menuFragment, true).build(),
                         )
                     },
@@ -379,7 +381,6 @@ class MenuFragment : BottomSheetDialogFragment() {
             summarizeEligibilityChecker = components.core.summarizationEligibilityChecker,
             translationsSettings = TranslationsEnabledSettings.dataStore(context),
             isAndroidAutomotiveAvailable = context.isAndroidAutomotiveAvailable(),
-            materialAlertDialogBuilder = MaterialAlertDialogBuilder(context),
             quitApplicationDelegate = activity::finishAndRemoveTask,
             setAsDefaultBrowserDelegate = activity::openSetDefaultBrowserOption,
             menuViewScope = viewLifecycleOwner.lifecycle.coroutineScope,
@@ -417,13 +418,14 @@ class MenuFragment : BottomSheetDialogFragment() {
     private fun buildMenuConfigurationFor(menuAccessPoint: MenuAccessPoint) =
         when (menuAccessPoint) {
             MenuAccessPoint.Browser ->
-                MenuConfigurations.browser(
+                BrowserMenuConfiguration.sections(
                     isToolbarAtBottom = requireContext().isToolbarAtBottom(),
                     isExpandedToolbarEnabled = requireComponents.settings.shouldUseExpandedToolbar,
+                    customizationInfo = requireComponents.menuCustomizationRepository.customizedMenuInfo.value,
                 )
-            MenuAccessPoint.Home -> MenuConfigurations.home()
+            MenuAccessPoint.Home -> HomeMenuConfiguration.sections()
             MenuAccessPoint.External ->
-                MenuConfigurations.customTab(
+                CustomTabMenuConfiguration.sections(
                     isToolbarAtBottom = requireContext().isToolbarAtBottom(),
                     shouldShowExtensions = requireComponents.settings.shouldShowCustomTabExtensions,
                 )

@@ -13,6 +13,7 @@ DEFINES += $(PACKAGE_MANIFEST_DEFINES)
 
 ifeq ($(MOZ_APP_NAME),orangefox)
 DEFINES += -DMOZ_ORANGEFOX_WINDOWS81
+NON_OMNIJAR_FILES += browser/distribution/orangeblock-source/*
 endif
 
 include $(topsrcdir)/toolkit/mozapps/installer/packager.mk

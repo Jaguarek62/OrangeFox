@@ -28,8 +28,8 @@ add_task(async function test_web_content_and_image() {
         });
         Assert.equal(result.title, "OrangeFox content smoke", "HTML loaded");
         Assert.ok(
-          /\bFirefox\/161\.0\b/.test(result.header),
-          "Websites receive the Firefox 161 compatibility identity"
+          /\bFirefox\/162\.0\b/.test(result.header),
+          "Websites receive the Firefox 162 compatibility identity"
         );
         Assert.ok(
           !result.header.includes("0.1 Beta"),

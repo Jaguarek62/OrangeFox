@@ -845,10 +845,6 @@ void gfxPlatform::Init() {
     nsAutoCString path;
     Preferences::GetCString("layers.windowrecording.path", path);
     gfxVars::SetLayersWindowRecordingPath(path);
-
-    if (gFxREmbedded) {
-      gfxVars::SetFxREmbedded(true);
-    }
   }
 
   // Drop a note in the crash report if we end up forcing an option that could
@@ -874,7 +870,7 @@ void gfxPlatform::Init() {
     forcedPrefs.AppendPrintf(
         "-W%d%d%d%d%d%d%d", StaticPrefs::webgl_angle_force_d3d11(),
         StaticPrefs::webgl_angle_force_warp(), StaticPrefs::webgl_disabled(),
-        StaticPrefs::webgl_disable_angle(),
+        StaticPrefs::webgl_disable_angle_AtStartup(),
 #ifdef XP_WIN
         StaticPrefs::webgl_dxgl_enabled(),
 #else
@@ -3214,6 +3210,18 @@ void gfxPlatform::InitWebGPUConfig() {
   nsCString failureId;
 
   FeatureState& featureWebGPU = gfxConfig::GetFeature(Feature::WEBGPU);
+
+#ifndef HAVE_64BIT_BUILD
+  featureWebGPU.DisableByDefault(
+      FeatureStatus::Unavailable,
+      "WebGPU is only available on 64-bit architectures.",
+      "FEATURE_WEBGPU_NOT_64_BIT"_ns);
+#elif defined(WIN32) && !defined(MOZ_DXCOMPILER)
+  featureWebGPU.DisableByDefault(
+      FeatureStatus::Unavailable,
+      "DirectX Shader Compiler (DXC) unavailable in this build",
+      "FEATURE_WEBGPU_NO_DXC"_ns);
+#else
   featureWebGPU.EnableByDefault();
 
   if (!gfxConfig::IsEnabled(Feature::GPU_PROCESS) &&
@@ -3232,6 +3240,12 @@ void gfxPlatform::InitWebGPUConfig() {
                             failureId);
     }
   }
+#endif
+
+  // Don't check `dom.webgpu.enabled` or `dom.webgpu.service-workers-enabled`
+  // here. We would like those prefs to take effect without restarting Firefox,
+  // and these checks only run at startup. Instead, the prefs should be checked
+  // along with `gfxVars::AllowWebGPU`.
 
   gfxVars::SetAllowWebGPU(featureWebGPU.IsEnabled());
 

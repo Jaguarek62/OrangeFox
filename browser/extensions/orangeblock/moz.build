@@ -1,0 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+LICENSES += ["orangeblock"]
+LICENSES["orangeblock"].title = "OrangeBlock / uBlock Origin License"
+LICENSES["orangeblock"].text = "extension/LICENSE.txt"
+LICENSES["orangeblock"].notice = "uBlock Origin by Raymond Hill and contributors, modified and bundled as OrangeBlock. Complete upstream source and packaging changes are included in browser/distribution/orangeblock-source."
+LICENSES["orangeblock"].spdx = "GPL-3.0-or-later"
+LICENSES["orangeblock"].paths = ["browser/extensions/orangeblock"]
+
+FINAL_TARGET_FILES.distribution["orangeblock-source"] += [
+    "../../../orangefox/third_party/orangeblock/README.md",
+    "../../../orangefox/third_party/orangeblock/uBlock-Origin-1.76.0-source.zip",
+    "../../../orangefox/third_party/orangeblock/UPSTREAM.json",
+    "../../../orangefox/Update-OrangeBlock.py",
+]

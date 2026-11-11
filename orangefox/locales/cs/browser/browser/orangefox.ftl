@@ -36,3 +36,7 @@ orangefox-newtab-done = Hotovo
 # Keep this experimental-release notice in English in every locale.
 orangefox-newtab-watermark = OrangeFox Experimental release may contain bugs!
 orangefox-newtab-error = Akci se nepodařilo dokončit. Zkuste to znovu.
+
+orangefox-tab-memory-estimate = Odhad paměti: { NUMBER($memory, maximumFractionDigits: 1) } MiB
+    .title = Přibližný podíl paměti obsahových procesů této karty. Sdílená paměť se dělí mezi karty; paměť prohlížeče a GPU není zahrnuta.
+orangefox-tab-memory-unavailable = Odhad paměti není dostupný

@@ -96,7 +96,7 @@ nsMenuItemX::nsMenuItemX(nsMenuX* aParent, const nsString& aLabel,
     mNativeMenuItem = [[NSMenuItem separatorItem] retain];
   } else {
     NSString* newCocoaLabelString =
-        nsMenuUtilsX::GetTruncatedCocoaLabel(aLabel);
+        nsMenuUtilsX::GetTruncatedCocoaLabel(aLabel, mContent);
     mNativeMenuItem = [[GeckoNSMenuItem alloc] initWithTitle:newCocoaLabelString
                                                       action:nil
                                                keyEquivalent:@""];
@@ -192,6 +192,7 @@ nsMenuItemX::~nsMenuItemX() {
   // autorelease the native menu item so that anything else happening to this
   // object happens before the native menu item actually dies
   [mNativeMenuItem autorelease];
+  [mBuiltInKeyEquivalent release];
 
   DetachFromGroupOwner();
 
@@ -376,6 +377,10 @@ void nsMenuItemX::SetKeyEquiv() {
     }
   }
 
+  [mBuiltInKeyEquivalent release];
+  mBuiltInKeyEquivalent = [keyEquivalent copy];
+  mBuiltInKeyEquivalentModifierMask = macModifiers;
+
   // Setting these posts NSMenuDidChangeItemNotification, so only touch what
   // changed.
   if (mNativeMenuItem.keyEquivalentModifierMask != macModifiers) {
@@ -398,8 +403,7 @@ void nsMenuItemX::SetBadge() {
       return;
     }
     mNativeMenuItem.badge = [[[NSMenuItemBadge alloc]
-        initWithString:nsMenuUtilsX::GetTruncatedCocoaLabel(badgeValue)]
-        autorelease];
+        initWithString:nsCocoaUtils::ToNSString(badgeValue)] autorelease];
   }
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
@@ -410,13 +414,32 @@ void nsMenuItemX::SetTitle() {
 
   nsAutoString newLabel;
   mContent->AsElement()->GetAttr(nsGkAtoms::label, newLabel);
-  mNativeMenuItem.title = nsMenuUtilsX::GetTruncatedCocoaLabel(newLabel);
+  mNativeMenuItem.title =
+      nsMenuUtilsX::GetTruncatedCocoaLabel(newLabel, mContent);
 
   SetAttributedTitle();
   // System Settings assigns shortcuts by title.
   CopyUserKeyEquivalentToKeyElement();
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
+}
+
+bool nsMenuItemX::HasInternalShortcut() {
+  if (!mKeyElement) {
+    return false;
+  }
+  dom::Element* handlerElement = mKeyElement;
+  nsAutoString command;
+  mKeyElement->GetAttr(nsGkAtoms::command, command);
+  if (!command.IsEmpty()) {
+    dom::Document* document = mKeyElement->GetUncomposedDoc();
+    handlerElement = document ? document->GetElementById(command) : nullptr;
+    if (!handlerElement) {
+      return false;
+    }
+  }
+  return handlerElement->AttrValueIs(kNameSpaceID_None, nsGkAtoms::internal,
+                                     nsGkAtoms::_true, eCaseMatters);
 }
 
 void nsMenuItemX::CopyUserKeyEquivalentToKeyElement() {
@@ -526,7 +549,7 @@ void nsMenuItemX::SetTooltip() {
     return;
   }
 
-  mNativeMenuItem.toolTip = nsMenuUtilsX::GetTruncatedCocoaLabel(tooltip);
+  mNativeMenuItem.toolTip = nsCocoaUtils::ToNSString(tooltip);
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
 }

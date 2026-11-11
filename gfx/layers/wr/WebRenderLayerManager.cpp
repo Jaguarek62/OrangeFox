@@ -137,7 +137,7 @@ bool WebRenderLayerManager::Initialize(
 void WebRenderLayerManager::Destroy() { DoDestroy(/* aIsSync */ false); }
 
 void WebRenderLayerManager::DoDestroy(bool aIsSync) {
-  MOZ_ASSERT(NS_IsMainThread());
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
 
   if (IsDestroyed()) {
     return;
@@ -475,11 +475,8 @@ void WebRenderLayerManager::EndTransactionWithoutLayer(
             ? wr::GeckoDisplayListType::Full(aGeckoDLBuildTime)
             : wr::GeckoDisplayListType::Partial(aGeckoDLBuildTime);
 
-    // convert from nanoseconds to microseconds
-    auto duration = TimeDuration::FromMicroseconds(
-        double(dlData.mDLDesc.builder_finish_time -
-               dlData.mDLDesc.builder_start_time) /
-        1000.);
+    auto duration = TimeDuration::FromNanoseconds(
+        dlData.mDLDesc.builder_finish_time - dlData.mDLDesc.builder_start_time);
     PerfStats::RecordMeasurement(PerfStats::Metric::WrDisplayListBuilding,
                                  duration);
     WrBridge()->EndTransaction(

@@ -483,4 +483,6 @@ bin/libfreebl_64int_3.so
 
 #if defined(BUILT_BY_MOZILLA)
 @RESPATH@/distribution/*
+#elif defined(MOZ_ORANGEFOX_WINDOWS81)
+@RESPATH@/browser/distribution/orangeblock-source/*
 #endif

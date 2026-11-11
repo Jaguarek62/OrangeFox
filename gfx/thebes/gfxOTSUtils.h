@@ -92,8 +92,12 @@ class gfxOTSExpandingMemoryStream : public ots::OTSStream {
 
 class MOZ_STACK_CLASS gfxOTSContext : public ots::OTSContext {
  public:
-  explicit gfxOTSContext(bool aDropShapingTables = false)
-      : mDropShapingTables(aDropShapingTables) {
+  explicit gfxOTSContext(bool aDropShapingTables = false,
+                         bool aDisableValidation = false,
+                         bool aPreserveVariations = false)
+      : mDropShapingTables(aDropShapingTables),
+        mDisableValidation(aDisableValidation),
+        mPreserveVariations(aPreserveVariations) {
     using namespace mozilla;
 
     // Whether to apply OTS validation to OpenType Layout tables
@@ -139,6 +143,15 @@ class MOZ_STACK_CLASS gfxOTSContext : public ots::OTSContext {
     if (mDropShapingTables && isShapingTable(aTag)) {
       return ots::TABLE_ACTION_DROP;
     }
+    if (mDisableValidation) {
+      // Even when validation is disabled, we need to let OTS see the 'maxp'
+      // table, otherwise it will reject the entire font as broken.
+      if (aTag == TRUETYPE_TAG('m', 'a', 'x', 'p')) {
+        return ots::TABLE_ACTION_DEFAULT;
+      } else {
+        return ots::TABLE_ACTION_PASSTHRU;
+      }
+    }
     // Pass through or validate OTL and Variation tables, depending on prefs.
     if (aTag == TRUETYPE_TAG('G', 'D', 'E', 'F') ||
         aTag == TRUETYPE_TAG('G', 'P', 'O', 'S') ||
@@ -166,7 +179,8 @@ class MOZ_STACK_CLASS gfxOTSContext : public ots::OTSContext {
     if (!mCheckVariationTables && isVariationTable(aTag)) {
       return ots::TABLE_ACTION_PASSTHRU;
     }
-    if (!gfxPlatform::HasVariationFontSupport() && isVariationTable(aTag)) {
+    if (!mPreserveVariations && !gfxPlatform::HasVariationFontSupport() &&
+        isVariationTable(aTag)) {
       return ots::TABLE_ACTION_DROP;
     }
     // Preserve SVG table if OpenType-SVG rendering is enabled.
@@ -219,6 +233,10 @@ class MOZ_STACK_CLASS gfxOTSContext : public ots::OTSContext {
   // Whether to discard shaping tables (OT/AAT/Graphite), leaving a resource
   // only suitable for rasterizing already-shaped text.
   const bool mDropShapingTables;
+  // Whether non-shaping tables should pass through without validation
+  // (because we're re-filtering an already-sanitized resource).
+  const bool mDisableValidation;
+  const bool mPreserveVariations;
 };
 
 #endif /* GFX_OTS_UTILS_H */

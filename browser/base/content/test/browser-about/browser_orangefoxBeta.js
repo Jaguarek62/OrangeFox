@@ -181,8 +181,8 @@ add_task(async function test_product_version_and_default_theme() {
   is(defaults.getStringPref("intl.locale.requested"), "");
   is(
     Services.appinfo.version,
-    "161.0a1",
-    "Engine compatibility version is unchanged"
+    "162.0a1",
+    "Engine compatibility version matches the updated source"
   );
   const { AddonManager } = ChromeUtils.importESModule(
     "resource://gre/modules/AddonManager.sys.mjs"
@@ -216,7 +216,7 @@ add_task(async function test_product_version_and_default_theme() {
       ok(
         dialog.document
           .getElementById("orangefoxEngine")
-          .textContent.includes("161.0a1")
+          .textContent.includes("162.0a1")
       );
     } finally {
       dialog.close();

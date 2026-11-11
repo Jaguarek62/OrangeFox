@@ -14,6 +14,8 @@ const lazy = XPCOMUtils.declareLazy({
   SponsorProtection:
     "moz-src:///browser/components/newtab/SponsorProtection.sys.mjs",
   Tabbrowser: "moz-src:///browser/components/tabbrowser/Tabbrowser.sys.mjs",
+  TabMemoryUsage:
+    "moz-src:///browser/components/tabbrowser/TabMemoryUsage.sys.mjs",
   TabNotes: "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs",
   prefDisableAutohide: { pref: "ui.popup.disable_autohide", default: false },
   novaEnabled: { pref: "browser.nova.enabled", default: false },
@@ -350,8 +352,14 @@ class TabPanel extends HoverPanel {
   /** @type {Element|null} */
   #addNoteButton;
 
+  #memoryRequest = 0;
+
   constructor(panel, panelSet) {
     super(panel, panelSet);
+
+    if (panel.querySelector(".tab-preview-memory")) {
+      this.win.MozXULElement.insertFTLIfNeeded("browser/orangefox.ftl");
+    }
 
     this.#tab = null;
     this.#thumbnailElement = null;
@@ -661,6 +669,7 @@ class TabPanel extends HoverPanel {
       this.#displayURI;
 
     this.#updateContainerIndicator();
+    this.#updateMemoryUsage();
 
     if (lazy.Tabbrowser.prefs.showPidAndActiveness) {
       this.panelElement.querySelector(".tab-preview-pid").textContent =
@@ -720,6 +729,49 @@ class TabPanel extends HoverPanel {
     this.panelElement.dispatchEvent(
       new CustomEvent("TabPreviewUpdated", { bubbles: true })
     );
+  }
+
+  async #updateMemoryUsage() {
+    const request = ++this.#memoryRequest;
+    const label = this.panelElement.querySelector(".tab-preview-memory");
+    if (!label) {
+      return;
+    }
+    label.hidden = true;
+    if (
+      !Services.prefs.getBoolPref(
+        "browser.tabs.hoverPreview.showMemoryUsage",
+        false
+      )
+    ) {
+      return;
+    }
+    const tab = this.#tab;
+    const browser = tab?.linkedBrowser;
+    const uri = browser?.currentURI.spec;
+    try {
+      const usage = await lazy.TabMemoryUsage.get(tab);
+      if (
+        request != this.#memoryRequest ||
+        this.#tab != tab ||
+        !tab?.isConnected ||
+        tab.linkedBrowser != browser ||
+        browser.currentURI.spec != uri
+      ) {
+        return;
+      }
+      const id = usage
+        ? "orangefox-tab-memory-estimate"
+        : "orangefox-tab-memory-unavailable";
+      this.win.document.l10n.setAttributes(
+        label,
+        id,
+        usage ? { memory: usage.bytes / (1024 * 1024) } : undefined
+      );
+      label.hidden = false;
+    } catch (error) {
+      console.error("Tab memory estimate unavailable", error);
+    }
   }
 
   #movePanel() {

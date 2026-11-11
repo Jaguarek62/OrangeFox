@@ -7856,13 +7856,21 @@ var gCSSProperties = {
     domProp: "positionVisibility",
     inherited: false,
     type: CSS_TYPE_LONGHAND,
-    initial_values: ["anchors-visible"],
-    other_values: ["anchors-valid", "always", "no-overflow"],
+    initial_values: ["anchor-visible", "anchors-visible"],
+    other_values: [
+      "always",
+      "anchor-valid",
+      "anchors-valid",
+      "no-overflow",
+      "anchor-visible no-overflow",
+      "anchor-visible anchors-valid no-overflow",
+    ],
     invalid_values: [
       "none",
       "auto",
-      "always anchors-valid",
-      "anchors-visible always",
+      "always anchor-valid",
+      "anchor-visible always",
+      "anchor-valid anchors-valid",
     ],
   },
   quotes: {
@@ -14634,6 +14642,39 @@ if (IsCSSPropertyPrefEnabled("layout.css.prefixes.transitions")) {
       subproperties: ["transition-timing-function"],
     },
   });
+}
+
+if (IsCSSPropertyPrefEnabled("layout.css.margin-trim.enabled")) {
+  gCSSProperties["margin-trim"] = {
+    domProp: "marginTrim",
+    inherited: false,
+    type: CSS_TYPE_LONGHAND,
+    initial_values: ["none"],
+    other_values: [
+      "block",
+      "block-start",
+      "block-end",
+      "block-start block-end",
+      "block-end block-start",
+    ],
+    invalid_values: [
+      "block block",
+      "block block-start block-end",
+      "block-start block-end block",
+      "block-start block-start",
+      "block 10px",
+      "auto",
+      "left",
+      "none block",
+      "none block-start",
+      "inline",
+      "inline-start",
+      "inline-end",
+      "block inline",
+      "inline-start inline-end",
+      "block-start inline-start",
+    ],
+  };
 }
 
 if (IsCSSPropertyPrefEnabled("layout.css.field-sizing.enabled")) {

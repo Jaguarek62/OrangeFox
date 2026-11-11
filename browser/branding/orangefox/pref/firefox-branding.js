@@ -17,6 +17,10 @@ pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
 pref("browser.newtabpage.activity-stream.telemetry", false);
 pref("browser.newtabpage.activity-stream.default.sites", "");
 pref("orangefox.newtab.background", "orangium");
+pref("browser.download.autohideButton", false);
+pref("browser.tabs.tooltipsShowPidAndActiveness", false);
+pref("browser.tabs.hoverPreview.enabled", true);
+pref("browser.tabs.hoverPreview.showMemoryUsage", true);
 
 pref("startup.homepage_override_url", "");
 pref("startup.homepage_welcome_url", "");

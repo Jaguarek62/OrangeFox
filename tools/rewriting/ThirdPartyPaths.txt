@@ -3,6 +3,7 @@ browser/components/topsites/content/tippytop/favicons/
 browser/components/topsites/content/tippytop/images/
 browser/extensions/formautofill/content/third-party/
 browser/extensions/formautofill/test/fixtures/third_party/
+browser/extensions/orangeblock/extension/
 devtools/client/inspector/markup/test/events/lib_*
 devtools/client/jsonview/lib/require.js
 devtools/client/shared/build/babel.js

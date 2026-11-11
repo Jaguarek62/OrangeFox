@@ -620,7 +620,7 @@ static bool ParseTimeDuration(const CharRange& text,
   const char* str = text.begin().get();
   char* end;
   long millis = strtol(str, &end, 10);
-  *durationOut = TimeDuration::FromMilliseconds(double(millis));
+  *durationOut = TimeDuration::FromMilliseconds(millis);
   return str != end && end == text.end().get();
 }
 
@@ -2714,10 +2714,6 @@ void GCRuntime::purgeRuntime() {
 #endif
 
   rt->caches().purge();
-
-  if (rt->isMainRuntime()) {
-    SharedImmutableStringsCache::getSingleton().purge();
-  }
 
   MOZ_ASSERT(marker().unmarkGrayStack.empty());
   marker().unmarkGrayStack.clearAndFree();

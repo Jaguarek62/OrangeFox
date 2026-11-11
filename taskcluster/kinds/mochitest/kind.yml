@@ -72,7 +72,7 @@ task-defaults:
                     - win64-samply
                     - profiler-node-tools
                 win.*32.*:
-                    - win32-node
+                    - win64-node
                     - win32-minidump-stackwalk
                     - win32-fix-stacks
                     - win32-samply
@@ -125,7 +125,6 @@ task-defaults:
                 by-test-platform:
                     linux.*64/debug: 1
                     default: 2
-            geckoview-isolated-process: 2
             default: default
     mozharness:
         requires-signed-builds:
@@ -322,7 +321,7 @@ tasks:
                         - win64-samply
                         - profiler-node-tools
                     win.*32.*:
-                        - win32-node
+                        - win64-node
                         - win32-minidump-stackwalk
                         - win32-fix-stacks
                         - win32-samply
@@ -500,6 +499,7 @@ tasks:
                         linux.*/opt: 5400
                         windows.*-ccov.*/.*: 10800
                         windows.*-asan.*/opt: 5400
+                        macosx1500-aarch64-vms.*/opt: 5400
                         .*/debug: 5400
                         default: 3600
         mozharness:
@@ -689,12 +689,14 @@ tasks:
         treeherder-symbol: M(bc-ml)
         schedules-component: mochitest-browser-chrome-ml-models
         loopback-video: true
+        tier: 2
         run-on-projects:
             by-test-platform:
                 # Shippable Linux opt only. The `.*` glob previously also
                 # matched sanitizer variants (asan/tsan), which abort on
                 # upstream ggml UB in the native llama.cpp backend.
                 linux2404-64-shippable/opt: ['mozilla-central']
+                macosx1500-aarch64-shippable/opt: ['mozilla-central']
                 default: []
         max-run-time: 1800
         mozharness:
@@ -856,7 +858,7 @@ tasks:
                         - win64-samply
                         - profiler-node-tools
                     win.*32.*:
-                        - win32-node
+                        - win64-node
                         - win32-minidump-stackwalk
                         - win32-fix-stacks
                         - win32-samply
@@ -921,6 +923,7 @@ tasks:
             - no-fission
             - webrender-sw+no-fission
             - webrender-sw
+            - geckoview-isolated-process
         run-on-projects:
             by-variant:
                 webrender-sw+no-fission:
@@ -942,6 +945,10 @@ tasks:
                         linux.*: ['mozilla-central']  # linux opt/debug/asan
                         android.*: built-projects
                         default: []
+                geckoview-isolated-process:
+                    by-test-platform:
+                        android-em.*/debug: built-projects
+                        default: []
                 default: built-projects
         virtualization: virtual-with-gpu
         tier:
@@ -950,7 +957,6 @@ tasks:
                     by-test-platform:
                         linux.*64.*: 2
                         default: default
-                geckoview-isolated-process: 3
                 default: default
         mozharness:
             mochitest-flavor: plain
@@ -1160,7 +1166,6 @@ tasks:
                     by-test-platform:
                         linux.*64.*: 2
                         default: default
-                geckoview-isolated-process: 2
                 default:
                     by-test-platform:
                         .*-ccov.*: 2

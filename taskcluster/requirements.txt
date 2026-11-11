@@ -1096,9 +1096,9 @@ taskcluster==110.0.0 \
     # via
     #   -c ../third_party/python/requirements.txt
     #   taskcluster-taskgraph
-taskcluster-taskgraph==24.5.1 \
-    --hash=sha256:1b460fa7f16a58ae85a8cbd7d4e4dcc9e816a93b60ff0301194a6c5d3aa626af \
-    --hash=sha256:40db5be961a4665b978b194f32224bd5ef783794bb779f4242f2cc6cdb08bf22
+taskcluster-taskgraph==24.7.0 \
+    --hash=sha256:5664e1dc53266384b627d88699cc859e7054534598d4a684b063207c3a3d62ad \
+    --hash=sha256:c436bf5c467206dbe071fd056224a55273289c911c19dc4b0bc53902adad1132
     # via
     #   -r requirements.in
     #   mozilla-taskgraph

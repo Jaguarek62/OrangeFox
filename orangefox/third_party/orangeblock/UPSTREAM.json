@@ -1,0 +1,13 @@
+{
+  "upstream": "https://github.com/gorhill/uBlock",
+  "tag": "1.76.0",
+  "upstreamXpiSHA256": "6f20ff6749193599548770539103069c20948dfcd3e61c3089a67da7bfc3be39",
+  "sourceArchiveSHA256": "16879641688cdf79b9ee4de6bba3dc87084599811660bda60a4e08d382953f53",
+  "license": "GPL-3.0-or-later; additional third-party notices preserved",
+  "changes": [
+    "OrangeBlock name",
+    "Independent extension ID",
+    "Orange SVG toolbar icons",
+    "Browser-managed updates"
+  ]
+}

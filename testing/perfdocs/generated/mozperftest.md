@@ -798,26 +798,6 @@ perftest_perfstats.js
 
 This test launches browsertime with the perfStats option (will collect low-overhead timings, see Bug 1553254). The test currently runs a short user journey. A selection of popular sites are visited, first as cold pageloads, and then as warm.
 
-perftest_WPT_chrome_init_file.js
-================================
-
-:owner: Performance Testing Team
-:name: webpagetest-chrome
-
-**Run webpagetest performance pageload tests on Chrome against Alexa top 50 websites**
-
-This mozperftest gets webpagetest to run pageload tests on Chrome against the 50 most popular websites and provide data. The full list of data returned from webpagetest: firstContentfulPaint, visualComplete90, firstPaint, visualComplete99, visualComplete, SpeedIndex, bytesIn,bytesOut, TTFB, fullyLoadedCPUms, fullyLoadedCPUpct, domElements, domContentLoadedEventStart, domContentLoadedEventEnd, loadEventStart, loadEventEnd
-
-perftest_WPT_firefox_init_file.js
-=================================
-
-:owner: Performance Testing Team
-:name: webpagetest-firefox
-
-**Run webpagetest performance pageload tests on Firefox against Alexa top 50 websites**
-
-This mozperftest gets webpagetest to run pageload tests on Firefox against the 50 most popular websites and provide data. The full list of data returned from webpagetest: firstContentfulPaint, timeToContentfulPaint, visualComplete90, firstPaint, visualComplete99, visualComplete, SpeedIndex, bytesIn, bytesOut, TTFB, fullyLoadedCPUms, fullyLoadedCPUpct, domElements, domContentLoadedEventStart, domContentLoadedEventEnd, loadEventStart, loadEventEnd
-
 
 ## toolkit/components/ml/tests/browser
 
@@ -1027,6 +1007,48 @@ browser_pdfjs_alttext_perf.js
 **User-perceived latency and inference memory for PDF.js alt-text generation, driven through the production image-adding flow**
 
 
+## toolkit/components/pdfjs/test/perf
+
+Performance tests for the PDF.js viewer UI on Firefox Desktop, using PDFs with empty pages
+
+browser_pdfjs_ui_interaction_perf.js
+====================================
+
+:owner: PDF.js Team
+:name: browser_pdfjs_ui_interaction_perf.js
+:Default options:
+
+::
+
+ --extra-args setpref=layout.frame_rate=0, setpref=docshell.event_starvation_delay_hint=1
+ --perfherder
+ --perfherder-metrics name:PDFJS-UI-scroll-100p,unit:ms,shouldAlert:True, name:PDFJS-UI-zoom-100p,unit:ms,shouldAlert:True, name:PDFJS-UI-goto-1000p,unit:ms,shouldAlert:True
+ --verbose
+ --manifest perftest.toml
+ --manifest-flavor browser-chrome
+ --try-platform linux, mac, win
+
+**Time for the PDF.js viewer to scroll, zoom and go to pages in PDFs with 100 and 1000 empty pages**
+
+browser_pdfjs_ui_open_perf.js
+=============================
+
+:owner: PDF.js Team
+:name: browser_pdfjs_ui_open_perf.js
+:Default options:
+
+::
+
+ --perfherder
+ --perfherder-metrics name:PDFJS-UI-first-open-pagesinit,unit:ms,shouldAlert:False, name:PDFJS-UI-first-open-pagerendered,unit:ms,shouldAlert:False, name:PDFJS-UI-open-1p-pagesinit,unit:ms,shouldAlert:True, name:PDFJS-UI-open-1p-pagerendered,unit:ms,shouldAlert:True, name:PDFJS-UI-open-1p-render-delay,unit:ms,shouldAlert:False, name:PDFJS-UI-open-1000p-pagesinit,unit:ms,shouldAlert:True, name:PDFJS-UI-open-1000p-pagerendered,unit:ms,shouldAlert:True, name:PDFJS-UI-open-1000p-pagesloaded,unit:ms,shouldAlert:True
+ --verbose
+ --manifest perftest.toml
+ --manifest-flavor browser-chrome
+ --try-platform linux, mac, win
+
+**Time for the PDF.js viewer to open PDFs with 1 and 1000 empty pages, from the navigation start**
+
+
 ## toolkit/components/places/tests/browser/performance
 
 Performance tests for Toolkit: Places
@@ -1044,7 +1066,7 @@ browser_calculate_frecency_speed.js
  --manifest perftest.toml
  --manifest-flavor browser-chrome
  --perfherder
- --perfherder-metrics name:PlacesCalculateFrecencyHighFrequency,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyLowFrequency,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyChunked,unit:ms,shouldAlert:False
+ --perfherder-metrics name:PlacesCalculateFrecencyHighFrequency,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyLowFrequency,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyChunked,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyBookmarkOnly,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyRedirectChain,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyInteractions,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyManyVisits,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyVeryManyVisits,unit:ms,shouldAlert:False, name:PlacesCalculateFrecencyWorstCase,unit:ms,shouldAlert:False
  --try-platform linux, mac
  --verbose
 

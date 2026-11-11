@@ -1996,6 +1996,19 @@ export const tokensTable = {
     { value: "var(--motion-easing-emphasized)", name: "--panel-motion-easing" },
     { value: "0.96", name: "--panel-motion-scale" },
     { value: "-4px", name: "--panel-motion-translate-y" },
+    { value: "200ms", name: "--sidebar-motion-duration-enter" },
+    { value: "160ms", name: "--sidebar-motion-duration-exit" },
+    {
+      value: "var(--motion-easing-emphasized)",
+      name: "--sidebar-motion-easing",
+    },
+    { value: "230ms", name: "--sidebar-panel-motion-duration-enter" },
+    { value: "190ms", name: "--sidebar-panel-motion-duration-exit" },
+    { value: "130ms", name: "--sidebar-panel-content-motion-duration-fade" },
+    {
+      value: "var(--motion-easing-standard)",
+      name: "--sidebar-panel-content-motion-easing-fade",
+    },
   ],
   size: [
     { value: "40px", name: "--size-image-xsmall" },
@@ -2305,7 +2318,7 @@ export const tokensTable = {
     {
       value: {
         default: "color-mix(in srgb, currentColor 69%, transparent)",
-        prefersContrast: "inherit",
+        prefersContrast: "currentColor",
       },
       name: "--text-color-deemphasized",
     },
@@ -4035,7 +4048,7 @@ export const variableLookupTable = {
   },
   "text-color-deemphasized": {
     default: "color-mix(in srgb, currentColor 69%, transparent)",
-    prefersContrast: "inherit",
+    prefersContrast: "currentColor",
   },
   "text-color-disabled": {
     default: "color-mix(in srgb, currentColor 40%, transparent)",
@@ -4778,6 +4791,13 @@ export const variableLookupTable = {
       browserTheme: { default: "var(--card-border-color)" },
     },
   },
+  "sidebar-motion-duration-enter": "200ms",
+  "sidebar-motion-duration-exit": "160ms",
+  "sidebar-motion-easing": "var(--motion-easing-emphasized)",
+  "sidebar-panel-motion-duration-enter": "230ms",
+  "sidebar-panel-motion-duration-exit": "190ms",
+  "sidebar-panel-content-motion-duration-fade": "130ms",
+  "sidebar-panel-content-motion-easing-fade": "var(--motion-easing-standard)",
   "table-background-color": {
     light: "#f8f8fa",
     dark: "rgb(35, 34, 43)",

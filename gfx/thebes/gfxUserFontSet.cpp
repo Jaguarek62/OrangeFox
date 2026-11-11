@@ -7,11 +7,14 @@
 #include "gfxOTSUtils.h"
 #include "gfxPlatform.h"
 #include "gfxPlatformFontList.h"
+#include "harfbuzz/hb-ot.h"
+#include "harfbuzz/hb-subset.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/FontPropertyTypes.h"
 #include "mozilla/Logging.h"
 #include "mozilla/PostTraversalTask.h"
 #include "mozilla/ProfilerLabels.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/Services.h"
 #include "mozilla/ServoStyleSet.h"
 #include "mozilla/StaticPrefs_gfx.h"
@@ -136,6 +139,9 @@ gfxFont* gfxUserFontEntry::CreateFontInstance(const gfxFontStyle* aFontStyle) {
 
 class MOZ_STACK_CLASS gfxOTSMessageContext : public gfxOTSContext {
  public:
+  explicit gfxOTSMessageContext(bool aPreserveVariations = false)
+      : gfxOTSContext(false, false, aPreserveVariations) {}
+
   virtual ~gfxOTSMessageContext() {
     MOZ_ASSERT(mMessages.IsEmpty(), "should have called TakeMessages");
   }
@@ -219,7 +225,10 @@ const uint8_t* gfxUserFontEntry::SanitizeOpenTypeData(
 
   gfxOTSExpandingMemoryStream<gfxOTSMozAlloc> output(lengthHint);
 
-  gfxOTSMessageContext otsContext;
+  const bool staticVariations =
+      !gfxPlatform::HasVariationFontSupport() ||
+      StaticPrefs::gfx_downloadable_fonts_force_static_variations();
+  gfxOTSMessageContext otsContext(staticVariations);
   if (!otsContext.Process(&output, aData, aLength, aMessages)) {
     // Failed to decode/sanitize the font, so discard it.
     aSanitaryLength = 0;
@@ -227,7 +236,69 @@ const uint8_t* gfxUserFontEntry::SanitizeOpenTypeData(
   }
 
   aSanitaryLength = output.Tell();
-  return static_cast<const uint8_t*>(output.forget());
+  auto* sanitized = static_cast<uint8_t*>(output.forget());
+  auto freeSanitized = MakeScopeExit([&] { free(sanitized); });
+  if (!staticVariations) {
+    freeSanitized.release();
+    return sanitized;
+  }
+
+  gfxFontUtils::AutoHBBlob blob(
+      hb_blob_create(reinterpret_cast<const char*>(sanitized), aSanitaryLength,
+                     HB_MEMORY_MODE_READONLY, nullptr, nullptr));
+  hb_face_t* face = hb_face_create(blob, 0);
+  auto freeFace = MakeScopeExit([&] { hb_face_destroy(face); });
+  if (!hb_ot_var_has_data(face)) {
+    freeSanitized.release();
+    return sanitized;
+  }
+
+  // Validate the complete variable font before instancing, preserving
+  // GSUB/GPOS.
+  hb_subset_input_t* input = hb_subset_input_create_or_fail();
+  if (!input) {
+    aSanitaryLength = 0;
+    return nullptr;
+  }
+  auto freeInput = MakeScopeExit([&] { hb_subset_input_destroy(input); });
+  for (const auto kind : {HB_SUBSET_SETS_GLYPH_INDEX, HB_SUBSET_SETS_UNICODE,
+                          HB_SUBSET_SETS_NAME_ID, HB_SUBSET_SETS_NAME_LANG_ID,
+                          HB_SUBSET_SETS_LAYOUT_FEATURE_TAG}) {
+    hb_set_t* set = hb_subset_input_set(input, kind);
+    hb_set_clear(set);
+    hb_set_invert(set);
+  }
+  hb_subset_input_set_flags(
+      input, hb_subset_flags_t(
+                 HB_SUBSET_FLAGS_RETAIN_GIDS | HB_SUBSET_FLAGS_NAME_LEGACY |
+                 HB_SUBSET_FLAGS_NOTDEF_OUTLINE | HB_SUBSET_FLAGS_GLYPH_NAMES |
+                 HB_SUBSET_FLAGS_DOWNGRADE_CFF2));
+  if (!hb_subset_input_pin_all_axes_to_default(input, face)) {
+    aSanitaryLength = 0;
+    return nullptr;
+  }
+  hb_face_t* instance = hb_subset_or_fail(face, input);
+  if (!instance) {
+    aSanitaryLength = 0;
+    return nullptr;
+  }
+  auto freeInstance = MakeScopeExit([&] { hb_face_destroy(instance); });
+  gfxFontUtils::AutoHBBlob instanceBlob(hb_face_reference_blob(instance));
+  unsigned int instanceLength = 0;
+  const char* instanceData = hb_blob_get_data(instanceBlob, &instanceLength);
+  gfxOTSExpandingMemoryStream<gfxOTSMozAlloc> staticOutput(instanceLength);
+  gfxOTSMessageContext staticContext;
+  nsTArray<OTSMessage> staticMessages;
+  const bool valid = staticContext.Process(
+      &staticOutput, reinterpret_cast<const uint8_t*>(instanceData),
+      instanceLength, staticMessages);
+  aMessages.AppendElements(std::move(staticMessages));
+  if (!valid) {
+    aSanitaryLength = 0;
+    return nullptr;
+  }
+  aSanitaryLength = staticOutput.Tell();
+  return static_cast<const uint8_t*>(staticOutput.forget());
 }
 
 void gfxUserFontEntry::StoreUserFontData(
@@ -521,7 +592,7 @@ void gfxUserFontEntry::DoLoadNextSrc(bool aIsContinue) {
         // local fonts are just available all the time.
         StoreUserFontData(fe, mCurrentSrcIndex, false, nsCString(), nullptr, 0,
                           gfxUserFontData::kUnknownCompression, nullptr);
-        mPlatformFontEntry = fe.forget();
+        SetPlatformFontEntry(std::move(fe));
         SetLoadState(STATUS_LOADED);
         glean::webfont::srctype.AccumulateSingleSample(currSrc.mSourceType + 1);
         return;
@@ -554,10 +625,10 @@ void gfxUserFontEntry::DoLoadNextSrc(bool aIsContinue) {
 
         // see if we have an existing entry for this source
         if (canCheckCache) {
-          gfxFontEntry* fe =
+          RefPtr<gfxFontEntry> fe =
               gfxUserFontSet::UserFontCache::GetFont(currSrc, *this);
           if (fe) {
-            mPlatformFontEntry = fe;
+            SetPlatformFontEntry(std::move(fe));
             SetLoadState(STATUS_LOADED);
             LOG(
                 ("userfonts (%p) [src %d] "
@@ -877,7 +948,7 @@ bool gfxUserFontEntry::LoadPlatformFont(uint32_t aSrcIndex,
     gfxUserFontSet::UserFontCache::CacheFont(fe);
   }
 
-  mPlatformFontEntry = std::move(fe);
+  SetPlatformFontEntry(std::move(fe));
   SetLoadState(STATUS_LOADED);
 
   return true;
@@ -1149,19 +1220,18 @@ void gfxUserFontSet::ForgetLocalFace(gfxUserFontFamily* aFontFamily) {
     auto ufe = static_cast<gfxUserFontEntry*>(f.get());
     // If the user font entry has loaded an entry using src:local(),
     // discard it as no longer valid.
-    if (ufe->GetPlatformFontEntry() &&
-        ufe->GetPlatformFontEntry()->IsLocalUserFont()) {
+    RefPtr pfe = ufe->GetPlatformFontEntry();
+    if (pfe && pfe->IsLocalUserFont()) {
       // Clear shmem pointers on the local-user-font entry: it is not tracked
       // in gfxPlatformFontList::mFontEntries, so InitFontList()'s cleanup loop
       // misses it.
-      gfxFontEntry* pfe = ufe->GetPlatformFontEntry();
       {
         AutoWriteLock lock(pfe->mLock);
         pfe->mShmemCharacterMap = nullptr;
         pfe->mShmemFace = nullptr;
         pfe->mShmemFamily = nullptr;
       }
-      ufe->mPlatformFontEntry = nullptr;
+      ufe->SetPlatformFontEntry(nullptr);
     }
     // If the entry had a local source, we need to re-evaluate the source list
     // in the context of the new platform fontlist, whether or not the entry

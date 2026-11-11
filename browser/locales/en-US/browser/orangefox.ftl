@@ -36,3 +36,7 @@ orangefox-newtab-done = Done
 # Keep this experimental-release notice in English in every locale.
 orangefox-newtab-watermark = OrangeFox Experimental release may contain bugs!
 orangefox-newtab-error = This action could not be completed. Please try again.
+
+orangefox-tab-memory-estimate = Estimated memory: { NUMBER($memory, maximumFractionDigits: 1) } MiB
+    .title = An approximate share of the memory used by this tab's content processes. Shared memory is divided between tabs; browser and GPU memory are excluded.
+orangefox-tab-memory-unavailable = Memory estimate unavailable

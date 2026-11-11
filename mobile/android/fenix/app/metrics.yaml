@@ -58,6 +58,7 @@ events:
       - https://github.com/mozilla-mobile/fenix/pull/18143
       - https://github.com/mozilla-mobile/fenix/pull/19924#issuecomment-861423789
       - https://github.com/mozilla-mobile/fenix/pull/21038#issuecomment-906757301
+      - https://phabricator.services.mozilla.com/D338354
     data_sensitivity:
       - interaction
     notification_emails:
@@ -3335,9 +3336,10 @@ metrics:
       https://github.com/mozilla-mobile/fenix/issues/1607) the value will be
       `custom`.
 
-      `source` will be: `action`, `suggestion`, `widget`, `shortcut`, `topsite`
-      (depending on the source from which the search started). Also added the
-      `other` option for the source but it should never enter on this case.
+      `source` will be: `action`, `suggestion`, `widget`, `shortcut`, `topsite`,
+      `context` (depending on the source from which the search started). Also
+      added the `other` option for the source but it should never enter on this
+      case.
     send_in_pings:
       - metrics
       - baseline
@@ -8348,13 +8350,42 @@ collections_migration:
         - Collections
 
 search_widget:
+  widget_added:
+    type: event
+    description: |
+      A user added one of the search widget variants to their home screen.
+    extra_keys:
+      widget_type:
+        description: |
+          The search widget variant the user added. Possible values are:
+          `search_bar`, `search_bar_actions`, `bar_compact` or `legacy`.
+        type: string
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080937
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D333901
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Search
   new_tab_button:
     type: event
     description: |
       A user pressed anywhere from the Firefox logo until the start of the
       microphone icon, opening a new tab search screen.
+    extra_keys:
+      widget_type:
+        description: |
+          The search widget variant the user tapped. Possible values are:
+          `search_bar`, `search_bar_actions`, `bar_compact` or `legacy`.
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/4457
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080937
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/4714
       - https://github.com/mozilla-mobile/fenix/pull/15713#issuecomment-703972068
@@ -8363,6 +8394,7 @@ search_widget:
       - https://github.com/mozilla-mobile/fenix/pull/23453#issuecomment-1024694220
       - https://github.com/mozilla-mobile/fenix/pull/28502
       - https://github.com/mozilla-mobile/firefox-android/pull/4039
+      - https://phabricator.services.mozilla.com/D333901
     data_sensitivity:
       - interaction
     notification_emails:
@@ -8375,8 +8407,15 @@ search_widget:
     type: event
     description: |
       A user pressed the microphone icon, opening a new voice search screen.
+    extra_keys:
+      widget_type:
+        description: |
+          The search widget variant the user tapped. Possible values are:
+          `search_bar`, `search_bar_actions`, `bar_compact` or `legacy`.
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/4457
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080937
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/4714
       - https://github.com/mozilla-mobile/fenix/pull/15713#issuecomment-703972068
@@ -8385,6 +8424,7 @@ search_widget:
       - https://github.com/mozilla-mobile/fenix/pull/23453#issuecomment-1024694220
       - https://github.com/mozilla-mobile/fenix/pull/28502
       - https://github.com/mozilla-mobile/firefox-android/pull/4039
+      - https://phabricator.services.mozilla.com/D333901
     data_sensitivity:
       - interaction
     notification_emails:
@@ -8397,10 +8437,18 @@ search_widget:
     type: event
     description: |
       A user pressed the Google Lens icon, opening the Google Lens image search flow.
+    extra_keys:
+      widget_type:
+        description: |
+          The search widget variant the user tapped. Possible values are:
+          `search_bar`, `search_bar_actions`, `bar_compact` or `legacy`.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048722
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080937
     data_reviews:
       - https://phabricator.services.mozilla.com/D308320
+      - https://phabricator.services.mozilla.com/D333901
     data_sensitivity:
       - interaction
     notification_emails:
@@ -9111,6 +9159,12 @@ listen_to_page:
     description: |
       The user pressed the play button to resume. Playback starts on its own
       when the audio icon is tapped, which `requested` records.
+    extra_keys:
+      source:
+        description: |
+          Where the control was pressed: 'in_app' for player sheet, or 'media_controls' for the playback
+          notification, the lock screen and other system media controls.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
     data_reviews:
@@ -9124,6 +9178,12 @@ listen_to_page:
     type: event
     description: |
       The user pressed the pause button.
+    extra_keys:
+      source:
+        description: |
+          Where the control was pressed: 'in_app' for player sheet, or 'media_controls' for the playback
+          notification, the lock screen and other system media controls.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
     data_reviews:
@@ -9137,6 +9197,12 @@ listen_to_page:
     type: event
     description: |
       The user pressed the skip-back button to jump backward.
+    extra_keys:
+      source:
+        description: |
+          Where the control was pressed: 'in_app' for player sheet, or 'media_controls' for the playback
+          notification, the lock screen and other system media controls.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
     data_reviews:
@@ -9150,6 +9216,12 @@ listen_to_page:
     type: event
     description: |
       The user pressed the skip-forward button to jump forward.
+    extra_keys:
+      source:
+        description: |
+          Where the control was pressed: 'in_app' for player sheet, or 'media_controls' for the playback
+          notification, the lock screen and other system media controls.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
     data_reviews:
@@ -9261,6 +9333,12 @@ listen_to_page:
         description: |
           The selected speed as a multiple of the normal reading speed.
         type: string
+      source:
+        description: |
+          Where the speed was changed: `in_app` for the player sheet's speed
+          menu, or `media_controls` for the speed control of the playback
+          notification or the lock screen.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
     data_reviews:
@@ -9342,9 +9420,10 @@ listen_to_page:
           Session ended due to either the `close_button`, `tab_closed`
           (the listened tab was closed or user navigated elsewhere),
           `reader_mode_closed` when the user left reader mode on the listened tab,
-          or `media_session_ended_outside_app` when the media session ended
+          `media_session_ended_outside_app` when the media session ended
           outside the app, such as when the app was removed from the recent apps
-          or the notification was dismissed.
+          or the notification was dismissed, or `feature_disabled` when the user
+          turned the feature off in AI Controls.
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064878
@@ -10003,6 +10082,110 @@ logins:
     metadata:
       tags:
         - Logins
+  import_from_file_menu_click:
+    type: event
+    description: |
+      The user clicks the menu entry point to import passwords from a file.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2041577
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D337978
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Logins
+  import_started:
+    type: event
+    description: |
+      The import of passwords from a file started.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2041577
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D337978
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Logins
+  import_successful:
+    type: event
+    description: |
+      The user successfully imports passwords from a file.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2041577
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D337978
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    extra_keys:
+      logins_count:
+        description: The number of logins imported.
+        type: quantity
+    metadata:
+      tags:
+        - Logins
+  import_cancelled:
+    type: event
+    description: |
+      The user cancels the import of passwords from a file.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2041577
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D337978
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Logins
+  import_failed:
+    type: event
+    description: |
+      The import of passwords from a file failed.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2041577
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D337978
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    extra_keys:
+      error_code:
+        description: |
+          The error code describing what occurred during import.
+          Current values are:
+            1xxx - errors imply a file reading error
+            1001 - file read error
+
+            2xxx - errors imply an error encountered during parsing
+            2001 - parsing error - unsupported content type (a file with no recognizable login columns)
+            2002 - parsing error - invalid format (a required column is missing)
+            2003 - parsing error - an unexpected error related to parsing
+            2004 - parsing error - conflicting columns (two columns map to the same field)
+
+            3xxx - errors imply an error encountered during password insertion
+            3001 - passwords save error
+
+            4xxx - other errors not yet handled/classified
+            4001 - general unknown error
+        type: string
+    metadata:
+      tags:
+        - Logins
 
 email_mask:
   prompt_shown:
@@ -10345,12 +10528,13 @@ top_sites:
       type:
         type: string
         description: |
-          The type of top site. Options are: "FRECENCY", "DEFAULT",
-          "PINNED", or "PROVIDED"
+          The type of top site. Options are: "FRECENT", "DEFAULT",
+          "DEFAULT_PINNED", "PINNED", or "PROVIDED"
       source: *top_sites_source
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/14565
       - https://github.com/mozilla-mobile/fenix/issues/23526
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075027
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/15136
       - https://github.com/mozilla-mobile/fenix/pull/15713#issuecomment-703972068
@@ -10358,6 +10542,7 @@ top_sites:
       - https://github.com/mozilla-mobile/fenix/pull/20517#pullrequestreview-718069041
       - https://github.com/mozilla-mobile/fenix/pull/21038#issuecomment-906757301
       - https://github.com/mozilla-mobile/fenix/pull/23541
+      - https://phabricator.services.mozilla.com/D328679
     data_sensitivity:
       - interaction
     notification_emails:
@@ -17705,8 +17890,7 @@ vpn:
   location_changed:
     type: event
     description:
-      Triggered when a location is selected, restored, or reverted after a
-      failed switch.
+      Triggered when a location is selected or restored.
     extra_keys:
       to:
         description: >
@@ -17716,8 +17900,7 @@ vpn:
       operation:
         description: >
           "user_action" when the user tapped a location in the location list, "restore" when a
-          saved location was applied at startup, "reset" when the previous location was put back
-          after a failed switch.
+          saved location was applied at startup.
         type: string
       proxy_state:
         description: >
@@ -17726,8 +17909,10 @@ vpn:
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2049043
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2071352
     data_reviews:
       - https://phabricator.services.mozilla.com/D326740
+      - https://phabricator.services.mozilla.com/D339737
     data_sensitivity:
       - interaction
       - technical
@@ -18068,12 +18253,14 @@ pdf_viewer:
       reason:
         description: |
           Why the signature could not be handed to the PDF viewer. Possible values
-          are: `no_engine_session` and `engine_error`.
+          are: `no_engine_session`, `engine_error` and `timeout`.
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069504
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086088
     data_reviews:
       - https://phabricator.services.mozilla.com/D325530
+      - https://phabricator.services.mozilla.com/D338066
     notification_emails:
       - android-probes@mozilla.com
     data_sensitivity:

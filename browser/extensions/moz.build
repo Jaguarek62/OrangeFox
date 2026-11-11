@@ -12,3 +12,6 @@ DIRS += [
 ]
 
 JAR_MANIFESTS += ["jar.mn"]
+
+if CONFIG["MOZ_APP_NAME"] == "orangefox":
+    DIRS += ["orangeblock"]

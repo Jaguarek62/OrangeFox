@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 6.5.422
- * pdfjsBuild = 22f5df126
+ * pdfjsVersion = 7.0.65
+ * pdfjsBuild = 6619bf0c6
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -1894,6 +1894,7 @@ class Doc {
         break;
       case "WillPrint":
         this.#userActivationData.disablePrinting = true;
+        this.#userActivationData.disableSaving = true;
         try {
           this.#runActions(name);
         } catch (error) {
@@ -1903,6 +1904,7 @@ class Doc {
           command: "WillPrintFinished"
         });
         this.#userActivationData.disablePrinting = false;
+        this.#userActivationData.disableSaving = false;
         break;
       case "WillSave":
         this.#userActivationData.disableSaving = true;

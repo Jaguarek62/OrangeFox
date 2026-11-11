@@ -2791,6 +2791,14 @@ export var XPIProvider = {
         );
       }
 
+      if (AppConstants.MOZ_APP_NAME == "orangefox") {
+        this.maybeInstallBuiltinAddon(
+          "orangeblock@orangefox.org",
+          "1.76.0",
+          "resource://builtin-addons/orangeblock/"
+        );
+      }
+
       resolveProviderReady(Promise.all(this.startupPromises));
 
       if (AppConstants.MOZ_CRASHREPORTER) {

@@ -18,6 +18,12 @@ support-files = [
 
 ["browser_orangefoxBeta.js"]
 
+["browser_orangefoxUpdate.js"]
+support-files = [
+  "file_legacySymbols.html",
+  "file_legacySymbols.ttf",
+]
+
 ["browser_aboutCertError.js"]
 
 ["browser_aboutCertError_accesskey.js"]

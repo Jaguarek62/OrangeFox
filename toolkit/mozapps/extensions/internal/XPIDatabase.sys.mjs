@@ -11,6 +11,7 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 import { XPIExports } from "resource://gre/modules/addons/XPIExports.sys.mjs";
 
@@ -488,7 +489,18 @@ export class AddonInternal {
     });
   }
 
+  get isUserControllableBuiltin() {
+    return (
+      AppConstants.MOZ_APP_NAME == "orangefox" &&
+      this.id == "orangeblock@orangefox.org" &&
+      this.location.isBuiltin
+    );
+  }
+
   get hidden() {
+    if (this.isUserControllableBuiltin) {
+      return false;
+    }
     return (
       this.location.hidden ||
       // The hidden flag is intended to only be used for features that are part
@@ -702,7 +714,11 @@ export class AddonInternal {
     if (this.inDatabase) {
       // System add-ons should not be user disabled, as there is no UI to
       // re-enable them.
-      if (this.location.isSystem && !allowSystemAddons) {
+      if (
+        this.location.isSystem &&
+        !this.isUserControllableBuiltin &&
+        !allowSystemAddons
+      ) {
         throw new Error(`Cannot disable system add-on ${this.id}`);
       }
       if (
@@ -1379,7 +1395,7 @@ export class AddonWrapper {
 
   get isSystem() {
     let addon = addonFor(this);
-    return addon.location.isSystem;
+    return addon.location.isSystem && !addon.isUserControllableBuiltin;
   }
 
   get isBuiltin() {

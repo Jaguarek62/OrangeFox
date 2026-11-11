@@ -1,0 +1,23 @@
+Material Symbols Outlined, Google LLC, Apache License 2.0.
+The adjacent file_legacySymbols.LICENSE contains the full license.
+
+Source revision: 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsOutlined%5BFILL,GRAD,opsz,wght%5D.ttf
+
+This fixture is a fontTools subset retaining the text
+"star tune attachment delete email", all layout features, and name records.
+It retains fvar and GSUB FeatureVariations. It reproduces loss of icon ligatures
+when variation tables are dropped before OpenType Layout validation.
+
+fontTools recipe:
+  from fontTools import subset
+  from fontTools.ttLib import TTFont
+  font = TTFont("MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf")
+  options = subset.Options()
+  options.layout_features = ["*"]
+  options.name_IDs = ["*"]
+  options.name_legacy = True
+  subsetter = subset.Subsetter(options=options)
+  subsetter.populate(text="star tune attachment delete email")
+  subsetter.subset(font)
+  font.save("file_legacySymbols.ttf")
