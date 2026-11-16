@@ -184,10 +184,14 @@ RefPtr<VideoProcessorD3D11> VideoProcessorD3D11::Create(ID3D11Device* aDevice) {
   RefPtr<ID3D11VideoContext1> videoContext1;
   hr = videoContext->QueryInterface(
       (ID3D11VideoContext1**)getter_AddRefs(videoContext1));
-  if (FAILED(hr)) {
+  if (FAILED(hr) && hr != E_NOINTERFACE) {
     gfxCriticalNoteOnce << "Failed to get D3D11VideoContext1: "
                         << gfx::hexa(hr);
     return nullptr;
+  }
+  if (!videoContext1) {
+    gfxCriticalNoteOnce
+        << "OrangeFox video: using legacy ID3D11VideoContext color conversion";
   }
 
   RefPtr<VideoProcessorD3D11> videoProcessor = new VideoProcessorD3D11(
@@ -216,6 +220,7 @@ HRESULT VideoProcessorD3D11::Init(const gfx::IntSize& aSize) {
 
   mVideoProcessorEnumerator = nullptr;
   mVideoProcessor = nullptr;
+  mLegacyDeviceCaps = 0;
   mSize = gfx::IntSize();
 
   D3D11_VIDEO_PROCESSOR_CONTENT_DESC desc;
@@ -236,6 +241,17 @@ HRESULT VideoProcessorD3D11::Init(const gfx::IntSize& aSize) {
     gfxCriticalNoteOnce << "Failed to create VideoProcessorEnumerator: "
                         << gfx::hexa(hr);
     return hr;
+  }
+
+  if (!mVideoContext1) {
+    D3D11_VIDEO_PROCESSOR_CAPS caps = {};
+    hr = mVideoProcessorEnumerator->GetVideoProcessorCaps(&caps);
+    if (FAILED(hr)) {
+      gfxCriticalNoteOnce << "Failed to get legacy video processor caps: "
+                          << gfx::hexa(hr);
+      return hr;
+    }
+    mLegacyDeviceCaps = caps.DeviceCaps;
   }
 
   hr = mVideoDevice->CreateVideoProcessor(mVideoProcessorEnumerator, 0,
@@ -264,24 +280,53 @@ bool VideoProcessorD3D11::CallVideoProcessorBlt(
 
   HRESULT hr;
 
-  auto yuvRangedColorSpace = gfx::ToYUVRangedColorSpace(
-      gfx::ToYUVColorSpace(aTextureInfo.mColorSpace), aTextureInfo.mColorRange,
-      aTextureInfo.mTransferFunction);
-  auto sourceColorSpace = GetSourceDXGIColorSpace(yuvRangedColorSpace);
-  if (sourceColorSpace.isNothing()) {
-    gfxCriticalNoteOnce << "Unsupported color space";
-    return false;
+  if (!mVideoContext1) {
+    const auto space = gfx::ToYUVColorSpace(aTextureInfo.mColorSpace);
+    if (aTextureInfo.mTransferFunction != gfx::TransferFunction::BT709 ||
+        (space != gfx::YUVColorSpace::BT601 &&
+         space != gfx::YUVColorSpace::BT709)) {
+      gfxCriticalNoteOnce << "Unsupported legacy D3D11 video color space";
+      return false;
+    }
+    const bool nominalRangeSupported =
+        mLegacyDeviceCaps & D3D11_VIDEO_PROCESSOR_DEVICE_CAPS_NOMINAL_RANGE;
+    if (aTextureInfo.mColorRange == gfx::ColorRange::FULL &&
+        !nominalRangeSupported) {
+      gfxCriticalNoteOnce
+          << "Legacy D3D11 video processor lacks full YUV range";
+      return false;
+    }
+    D3D11_VIDEO_PROCESSOR_COLOR_SPACE input = {};
+    input.YCbCr_Matrix = space == gfx::YUVColorSpace::BT709;
+    if (nominalRangeSupported) {
+      input.Nominal_Range = aTextureInfo.mColorRange == gfx::ColorRange::FULL
+                                ? D3D11_VIDEO_PROCESSOR_NOMINAL_RANGE_0_255
+                                : D3D11_VIDEO_PROCESSOR_NOMINAL_RANGE_16_235;
+    }
+    D3D11_VIDEO_PROCESSOR_COLOR_SPACE output = {};
+    mVideoContext->VideoProcessorSetStreamColorSpace(mVideoProcessor, 0,
+                                                     &input);
+    mVideoContext->VideoProcessorSetOutputColorSpace(mVideoProcessor, &output);
+  } else {
+    auto yuvRangedColorSpace = gfx::ToYUVRangedColorSpace(
+        gfx::ToYUVColorSpace(aTextureInfo.mColorSpace),
+        aTextureInfo.mColorRange, aTextureInfo.mTransferFunction);
+    auto sourceColorSpace = GetSourceDXGIColorSpace(yuvRangedColorSpace);
+    if (sourceColorSpace.isNothing()) {
+      gfxCriticalNoteOnce << "Unsupported color space";
+      return false;
+    }
+
+    DXGI_COLOR_SPACE_TYPE inputColorSpace = sourceColorSpace.ref();
+    mVideoContext1->VideoProcessorSetStreamColorSpace1(mVideoProcessor, 0,
+                                                       inputColorSpace);
+
+    const DXGI_COLOR_SPACE_TYPE outputColorSpace =
+        DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
+
+    mVideoContext1->VideoProcessorSetOutputColorSpace1(mVideoProcessor,
+                                                       outputColorSpace);
   }
-
-  DXGI_COLOR_SPACE_TYPE inputColorSpace = sourceColorSpace.ref();
-  mVideoContext1->VideoProcessorSetStreamColorSpace1(mVideoProcessor, 0,
-                                                     inputColorSpace);
-
-  const DXGI_COLOR_SPACE_TYPE outputColorSpace =
-      DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-
-  mVideoContext1->VideoProcessorSetOutputColorSpace1(mVideoProcessor,
-                                                     outputColorSpace);
 
   D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC inputDesc = {};
   inputDesc.ViewDimension = D3D11_VPIV_DIMENSION_TEXTURE2D;

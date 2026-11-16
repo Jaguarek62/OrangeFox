@@ -58,6 +58,8 @@ class VideoProcessorD3D11 {
   gfx::IntSize GetSize() const { return mSize; }
 
  protected:
+  friend class LegacyVideoProcessorAccess;
+
   VideoProcessorD3D11(ID3D11Device* aDevice,
                       ID3D11DeviceContext* aDeviceContext,
                       ID3D11VideoDevice* aVideoDevice,
@@ -76,6 +78,7 @@ class VideoProcessorD3D11 {
   gfx::IntSize mSize;
   RefPtr<ID3D11VideoProcessor> mVideoProcessor;
   RefPtr<ID3D11VideoProcessorEnumerator> mVideoProcessorEnumerator;
+  UINT mLegacyDeviceCaps = 0;
   bool mContentIsHDR = false;
 };
 

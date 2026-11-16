@@ -24,6 +24,7 @@
 #include <processthreadsapi.h>
 #include <shlwapi.h>
 #include <appmodel.h>
+#include <stdio.h>
 #include <wrl.h>
 #include <wrl/wrappers/corewrappers.h>
 
@@ -31,6 +32,7 @@
 #include "ErrorHandler.h"
 #include "LaunchUnelevated.h"
 #include "ProcThreadAttributes.h"
+#include "WindowsKernelCompatibility.h"
 #include "../BrowserDefines.h"
 
 #if defined(MOZ_LAUNCHER_PROCESS)
@@ -430,6 +432,44 @@ static bool IsPackagedAppAutostarted() {
 
 Maybe<int> LauncherMain(int& argc, wchar_t* argv[]) {
   EnsureBrowserCommandlineSafe(argc, argv);
+
+  if (const wchar_t* runtime = windowscompat::FindActiveExtendedKernel()) {
+    const bool czech =
+        PRIMARYLANGID(::GetUserDefaultUILanguage()) == LANG_CZECH;
+    const wchar_t* message =
+        czech ? L"OrangeFox nelze spustit s aktivním Second System / extended "
+                L"kernelem.\n\nKlikněte pravým tlačítkem na orangefox.exe, "
+                L"otevřete Second System Config a vyberte Disable Second "
+                L"System. Potom OrangeFox znovu spusťte."
+              : L"OrangeFox cannot start while Second System / an extended "
+                L"kernel is active.\n\nRight-click orangefox.exe, open Second "
+                L"System Config and select Disable Second System. Then start "
+                L"OrangeFox again.";
+    fwprintf(stderr, L"%ls\nDetected runtime: %ls\n", message, runtime);
+    ::OutputDebugStringW(message);
+    const bool silent = [&] {
+      for (const char* flag : {"contentproc", "backgroundtask", "headless"}) {
+        if (CheckArg(argc, argv, flag, nullptr, CheckArgFlag::None) ==
+            ARG_FOUND) {
+          return true;
+        }
+      }
+      return false;
+    }();
+    if (!silent) {
+      HMODULE user32 = ::LoadLibraryExW(L"user32.dll", nullptr,
+                                        LOAD_LIBRARY_SEARCH_SYSTEM32);
+      if (user32) {
+        auto messageBox = reinterpret_cast<decltype(&::MessageBoxW)>(
+            ::GetProcAddress(user32, "MessageBoxW"));
+        if (messageBox) {
+          messageBox(nullptr, message, L"OrangeFox", MB_OK | MB_ICONERROR);
+        }
+        ::FreeLibrary(user32);
+      }
+    }
+    return Some(ERROR_NOT_SUPPORTED);
+  }
 
   // return fast when we're a child process.
   // (The remainder of this function has some side effects that are

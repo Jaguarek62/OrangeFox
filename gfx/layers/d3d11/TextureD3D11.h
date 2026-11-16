@@ -72,6 +72,11 @@ class D3D11TextureData final : public TextureData {
       KnowsCompositor* aKnowsCompositor, ZeroCopyUsageInfo* aUsageInfo,
       const RefPtr<FenceD3D11> aWriteFence);
 
+  static D3D11TextureData* CreateForVideo(gfx::IntSize aSize,
+                                          gfx::SurfaceFormat aFormat,
+                                          TextureAllocationFlags aAllocFlags,
+                                          ID3D11Device* aDevice);
+
   virtual ~D3D11TextureData();
 
   bool UpdateFromSurface(gfx::SourceSurface* aSurface) override;
@@ -151,7 +156,8 @@ class D3D11TextureData final : public TextureData {
                                   gfx::SurfaceFormat aFormat,
                                   gfx::SourceSurface* aSurface,
                                   TextureAllocationFlags aAllocFlags,
-                                  ID3D11Device* aDevice = nullptr);
+                                  ID3D11Device* aDevice = nullptr,
+                                  bool aAllowKeyedMutexFallback = false);
 
  public:
   const gfx::IntSize mSize;

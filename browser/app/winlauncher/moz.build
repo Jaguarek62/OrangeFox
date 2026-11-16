@@ -67,4 +67,5 @@ SOURCE_HEADERS += [
     "LaunchUnelevated.h",
     "ProcThreadAttributes.h",
     "SameBinary.h",
+    "WindowsKernelCompatibility.h",
 ]

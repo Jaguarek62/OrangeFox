@@ -3032,7 +3032,9 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageD3D11(
   // TODO(https://bugzilla.mozilla.org/show_bug.cgi?id=2008886)
   // Currently the zero-copy path supports NV12 but not P010 so it can't do HDR
   // yet, this can be implemented in future.
-  if (format == gfx::SurfaceFormat::NV12 && CanUseZeroCopyVideoFrame()) {
+  const bool zeroCopy =
+      format == gfx::SurfaceFormat::NV12 && CanUseZeroCopyVideoFrame();
+  if (zeroCopy) {
     mNumOfHWTexturesInUse++;
     FFMPEGV_LOG("CreateImageD3D11, zero copy, index={} (texInUse={}), isHDR={}",
                 index, mNumOfHWTexturesInUse.load(), (unsigned int)isHDR);
@@ -3051,7 +3053,11 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageD3D11(
                                     getter_AddRefs(image));
   }
   if (FAILED(hr)) {
-    nsPrintfCString msg("Failed to create a D3D image");
+    nsPrintfCString msg(
+        "Failed to create a D3D image (hr=0x%08lx, path=%s, format=%u, "
+        "size=%ux%u)",
+        hr, zeroCopy ? "zero-copy" : "copy", unsigned(desc.Format), desc.Width,
+        desc.Height);
     FFMPEG_LOG("{}", msg.get());
     return MediaResult(NS_ERROR_DOM_MEDIA_DECODE_ERR, msg);
   }

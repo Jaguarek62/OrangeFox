@@ -254,6 +254,11 @@ run-if = [
   "os == 'win'",
 ]
 
+["TestWindowsKernelCompatibility"]
+run-if = [
+  "os == 'win'",
+]
+
 ["TestWrappingOperations"]
 
 ["TestXorShift128PlusRNG"]

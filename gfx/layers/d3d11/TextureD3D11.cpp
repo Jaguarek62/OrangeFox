@@ -8,6 +8,7 @@
 #include "DXVA2Manager.h"
 #include "Effects.h"
 #include "MainThreadUtils.h"
+#include "SharedTextureCreation.h"
 #include "gfx2DGlue.h"
 #include "gfxContext.h"
 #include "gfxWindowsPlatform.h"
@@ -448,10 +449,17 @@ D3D11TextureData* D3D11TextureData::Create(IntSize aSize, SurfaceFormat aFormat,
   return Create(aSize, aFormat, nullptr, aFlags, aDevice);
 }
 
+D3D11TextureData* D3D11TextureData::CreateForVideo(
+    IntSize aSize, SurfaceFormat aFormat, TextureAllocationFlags aFlags,
+    ID3D11Device* aDevice) {
+  return Create(aSize, aFormat, nullptr, aFlags, aDevice, true);
+}
+
 D3D11TextureData* D3D11TextureData::Create(IntSize aSize, SurfaceFormat aFormat,
                                            SourceSurface* aSurface,
                                            TextureAllocationFlags aFlags,
-                                           ID3D11Device* aDevice) {
+                                           ID3D11Device* aDevice,
+                                           bool aAllowKeyedMutexFallback) {
   if (aFormat == SurfaceFormat::A8) {
     // Currently we don't support A8 surfaces. Fallback.
     return nullptr;
@@ -529,7 +537,11 @@ D3D11TextureData* D3D11TextureData::Create(IntSize aSize, SurfaceFormat aFormat,
       D3D11_RESOURCE_MISC_SHARED_NTHANDLE | D3D11_RESOURCE_MISC_SHARED;
   bool useFence = false;
   bool useKeyedMutex = false;
-  if (!NS_IsMainThread()) {
+  if (aAllowKeyedMutexFallback && (aFlags & USE_D3D11_KEYED_MUTEX)) {
+    newDesc.MiscFlags = D3D11_RESOURCE_MISC_SHARED_NTHANDLE |
+                        D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX;
+    useKeyedMutex = true;
+  } else if (!NS_IsMainThread()) {
     // On the main thread we use the syncobject to handle synchronization.
     if (!(aFlags & ALLOC_MANUAL_SYNCHRONIZATION)) {
       if (!(aFlags & USE_D3D11_KEYED_MUTEX)) {
@@ -595,14 +607,41 @@ D3D11TextureData* D3D11TextureData::Create(IntSize aSize, SurfaceFormat aFormat,
   {
     D3D11MTAutoEnter lock(mt.forget());
 
-    HRESULT hr = device->CreateTexture2D(&newDesc, uploadDataPtr,
-                                         getter_AddRefs(texture11));
+    auto createTexture = [&](const D3D11_TEXTURE2D_DESC& aDesc) {
+      texture11 = nullptr;
+      return device->CreateTexture2D(&aDesc, uploadDataPtr,
+                                     getter_AddRefs(texture11));
+    };
+    bool retriedWithKeyedMutex = false;
+    HRESULT hr =
+        aAllowKeyedMutexFallback && (aFlags & ALLOC_MANUAL_SYNCHRONIZATION)
+            ? CreateSharedVideoTextureWithFallback(newDesc, createTexture,
+                                                   retriedWithKeyedMutex)
+            : createTexture(newDesc);
 
     if (FAILED(hr) || !texture11) {
       gfxCriticalNote << "[D3D11] 2 CreateTexture2D failure Size: " << aSize
                       << "texture11: " << texture11
-                      << " Code: " << gfx::hexa(hr);
+                      << " Code: " << gfx::hexa(hr)
+                      << " Format: " << newDesc.Format
+                      << " BindFlags: " << gfx::hexa(newDesc.BindFlags)
+                      << " MiscFlags: " << gfx::hexa(newDesc.MiscFlags)
+                      << " Usage: " << newDesc.Usage
+                      << " CPUAccess: " << gfx::hexa(newDesc.CPUAccessFlags)
+                      << " Mips: " << newDesc.MipLevels
+                      << " Array: " << newDesc.ArraySize
+                      << " Samples: " << newDesc.SampleDesc.Count << "/"
+                      << newDesc.SampleDesc.Quality << " AllocationFlags: "
+                      << gfx::hexa(static_cast<uint32_t>(aFlags))
+                      << " VideoKeyedMutexRetry: " << retriedWithKeyedMutex;
       return nullptr;
+    }
+    if (retriedWithKeyedMutex) {
+      useKeyedMutex = true;
+      aFlags = static_cast<TextureAllocationFlags>(
+          (aFlags & ~ALLOC_MANUAL_SYNCHRONIZATION) | USE_D3D11_KEYED_MUTEX);
+      gfxCriticalNoteOnce << "OrangeFox video: manual NT texture sharing "
+                             "rejected; using shared keyed mutex";
     }
   }
 
