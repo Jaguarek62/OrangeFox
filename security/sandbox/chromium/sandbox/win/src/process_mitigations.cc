@@ -56,13 +56,20 @@ const ULONG64* GetSupportedMitigations() {
 
   // This static variable will only be initialized once.
   if (!mitigations[0] && !mitigations[1]) {
+    static const auto get_process_mitigation_policy =
+        reinterpret_cast<decltype(&::GetProcessMitigationPolicy)>(
+            ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                             "GetProcessMitigationPolicy"));
+    if (!get_process_mitigation_policy) {
+      return mitigations;
+    }
     // NOTE: the two-element-sized input array is only supported on >= Win10
     // RS2. If an earlier version, the second element will be left 0.
     size_t mits_size =
         (base::win::GetVersion() >= base::win::Version::WIN10_RS2)
             ? (sizeof(mitigations[0]) * 2)
             : sizeof(mitigations[0]);
-    if (!::GetProcessMitigationPolicy(::GetCurrentProcess(),
+    if (!get_process_mitigation_policy(::GetCurrentProcess(),
                                       ProcessMitigationOptionsMask,
                                       &mitigations, mits_size)) {
       NOTREACHED();
@@ -110,7 +117,12 @@ bool IsUserCetWin32Available() {
 bool SetProcessMitigationPolicyInternal(PROCESS_MITIGATION_POLICY policy,
                                         PVOID lpBuffer,
                                         SIZE_T dwLength) {
-  PCHECK(::SetProcessMitigationPolicy(policy, lpBuffer, dwLength))
+  static const auto set_process_mitigation_policy =
+      reinterpret_cast<decltype(&::SetProcessMitigationPolicy)>(
+          ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                           "SetProcessMitigationPolicy"));
+  PCHECK(set_process_mitigation_policy &&
+         set_process_mitigation_policy(policy, lpBuffer, dwLength))
       << "SetProcessMitigationPolicy failed with Policy: " << policy;
 
   return true;
@@ -173,6 +185,9 @@ bool ApplyProcessMitigationsToCurrentProcess(MitigationFlags starting_flags,
         combined_flags & (MITIGATION_DEP | MITIGATION_DEP_NO_ATL_THUNK);
   }
 #endif
+
+  if (version < base::win::Version::WIN8)
+    return true;
 
   // Enable ASLR policies.
   if (flags & MITIGATION_RELOCATE_IMAGE) {
@@ -377,7 +392,12 @@ bool ApplyMitigationsToCurrentThread(MitigationFlags flags) {
     DWORD thread_policy = THREAD_DYNAMIC_CODE_ALLOW;
 
     // NOTE: Must use the pseudo-handle here, a thread HANDLE won't work.
-    if (!::SetThreadInformation(::GetCurrentThread(), ThreadDynamicCodePolicy,
+    static const auto set_thread_information =
+        reinterpret_cast<decltype(&::SetThreadInformation)>(
+            ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                             "SetThreadInformation"));
+    if (!set_thread_information ||
+        !set_thread_information(::GetCurrentThread(), ThreadDynamicCodePolicy,
                                 &thread_policy, sizeof(thread_policy))) {
       return false;
     }
@@ -399,8 +419,11 @@ void ConvertProcessMitigationsToPolicy(MitigationFlags flags,
   *policy_value_1 = 0;
   *policy_value_2 = 0;
 
-#if defined(_WIN64) || defined(_M_IX86)
+#if defined(_WIN64)
   *size = sizeof(*policy_flags);
+#elif defined(_M_IX86)
+  *size = version < base::win::Version::WIN8 ? sizeof(DWORD)
+                                          : sizeof(*policy_flags);
 #else
 #error This platform is not supported.
 #endif
@@ -417,6 +440,9 @@ void ConvertProcessMitigationsToPolicy(MitigationFlags flags,
   if (flags & MITIGATION_SEHOP)
     *policy_value_1 |= PROCESS_CREATION_MITIGATION_POLICY_SEHOP_ENABLE;
 #endif
+
+  if (version < base::win::Version::WIN8)
+    return;
 
   if (flags & MITIGATION_RELOCATE_IMAGE) {
     *policy_value_1 |=

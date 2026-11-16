@@ -70,6 +70,10 @@ fn get_target() -> Result<Target, Error> {
 }
 
 fn parse_target(target: &str) -> Result<Target, Error> {
+    let target = match target {
+        "x86_64-win7-windows-msvc" => "x86_64-pc-windows-msvc",
+        target => target,
+    };
     let mut iter = target.splitn(3, '-');
     let arch = match iter.next() {
         Some("i686") => MachineType::I386,

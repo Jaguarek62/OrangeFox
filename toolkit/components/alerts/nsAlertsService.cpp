@@ -27,11 +27,21 @@
 #ifdef XP_WIN
 #  include <windows.h>
 #  include <shellapi.h>
+#  include <VersionHelpers.h>
 #endif
 
 using namespace mozilla;
 
 namespace {
+
+bool UseSystemBackend() {
+#ifdef XP_WIN
+  if (!IsWindows8OrGreater()) {
+    return false;
+  }
+#endif
+  return StaticPrefs::alerts_useSystemBackend();
+}
 
 // Topics fired for every shown/closed web content alert. The subject is the
 // nsIAlertNotification the alert was shown with.
@@ -143,6 +153,11 @@ NS_IMPL_ISUPPORTS(nsAlertsService, nsIAlertsService, nsIAlertsDoNotDisturb,
                   nsIObserver)
 
 nsAlertsService::nsAlertsService() : mBackend(nullptr) {
+#ifdef XP_WIN
+  if (!IsWindows8OrGreater()) {
+    return;
+  }
+#endif
   mBackend = do_GetService(NS_SYSTEMALERTSERVICE_CONTRACTID);
 }
 
@@ -270,7 +285,7 @@ NS_IMETHODIMP nsAlertsService::ShowAlertWithCallbacks(
 
   // Check if there is an optional service that handles system-level
   // notifications
-  if (StaticPrefs::alerts_useSystemBackend()) {
+  if (UseSystemBackend()) {
     if (!mBackend) {
       return NS_ERROR_NOT_AVAILABLE;
     }
@@ -293,7 +308,7 @@ NS_IMETHODIMP nsAlertsService::ShowAlertWithCallbacks(
 
 NS_IMETHODIMP nsAlertsService::CloseAlert(const nsAString& aAlertName,
                                           bool aContextClosed) {
-  if (!StaticPrefs::alerts_useSystemBackend()) {
+  if (!UseSystemBackend()) {
     nsCOMPtr<nsIAlertsService> xulBackend(nsXULAlerts::GetInstance());
     NS_ENSURE_TRUE(xulBackend, NS_ERROR_FAILURE);
     return xulBackend->CloseAlert(aAlertName, aContextClosed);
@@ -358,7 +373,7 @@ NS_IMETHODIMP nsAlertsService::SetSuppressForScreenSharing(bool aSuppress) {
 already_AddRefed<nsIAlertsDoNotDisturb> nsAlertsService::GetDNDBackend() {
   nsCOMPtr<nsIAlertsService> backend;
   // Try the system notification service.
-  if (StaticPrefs::alerts_useSystemBackend()) {
+  if (UseSystemBackend()) {
     backend = mBackend;
   }
   if (!backend) {
@@ -382,7 +397,7 @@ NS_IMETHODIMP nsAlertsService::Observe(nsISupports* aSubject,
 NS_IMETHODIMP nsAlertsService::Teardown() {
   nsCOMPtr<nsIAlertsService> backend;
   // Try the system notification service.
-  if (StaticPrefs::alerts_useSystemBackend()) {
+  if (UseSystemBackend()) {
     backend = mBackend;
   }
   if (!backend) {
@@ -395,7 +410,7 @@ NS_IMETHODIMP nsAlertsService::Teardown() {
 NS_IMETHODIMP nsAlertsService::PbmTeardown() {
   nsCOMPtr<nsIAlertsService> backend;
   // Try the system notification service.
-  if (StaticPrefs::alerts_useSystemBackend()) {
+  if (UseSystemBackend()) {
     backend = mBackend;
   }
   if (!backend) {

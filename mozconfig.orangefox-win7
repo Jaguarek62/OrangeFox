@@ -1,0 +1,4 @@
+. "$topsrcdir/mozconfig.orangefox"
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-orangefox-win7
+ac_add_options --disable-debug-symbols
+export RUST_TARGET=x86_64-win7-windows-msvc

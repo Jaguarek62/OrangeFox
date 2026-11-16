@@ -1725,10 +1725,21 @@ bool WinUtils::RunningFromANetworkDrive() {
 
 /* static */
 bool WinUtils::CanonicalizePath(nsAString& aPath) {
+  static const StaticDynamicallyLinkedFunctionPtr<
+      decltype(&::PathCchCanonicalize)>
+      pathCchCanonicalize(L"api-ms-win-core-path-l1-1-0.dll",
+                          "PathCchCanonicalize");
   wchar_t tempPath[MAX_PATH + 1];
-  HRESULT hr = PathCchCanonicalize(tempPath, std::size(tempPath),
-                                   (char16ptr_t)PromiseFlatString(aPath).get());
-  if (FAILED(hr)) {
+  if (pathCchCanonicalize) {
+    HRESULT hr =
+        pathCchCanonicalize(tempPath, std::size(tempPath),
+                            (char16ptr_t)PromiseFlatString(aPath).get());
+    if (FAILED(hr)) {
+      return false;
+    }
+  } else if (aPath.Length() >= MAX_PATH ||
+             !PathCanonicalizeW(tempPath,
+                                (char16ptr_t)PromiseFlatString(aPath).get())) {
     return false;
   }
   aPath = tempPath;

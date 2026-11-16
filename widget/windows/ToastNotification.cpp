@@ -13,6 +13,8 @@
 #include <wrl/client.h>
 // clang-format on
 
+#include <VersionHelpers.h>
+
 #include "ErrorList.h"
 #include "ToastNotificationHandler.h"
 #include "ToastNotificationHeaderOnlyUtils.h"
@@ -70,6 +72,9 @@ ToastNotification::ToastNotification() = default;
 ToastNotification::~ToastNotification() = default;
 
 nsresult ToastNotification::Init() {
+  if (!IsWindows8OrGreater()) {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
   if (!PR_GetEnv("XPCSHELL_TEST_PROFILE_DIR")) {
     // Windows Toast Notification requires AppId.  But allow `xpcshell` to
     // create the service to test other functionality.
@@ -137,16 +142,23 @@ bool ToastNotification::EnsureAumidRegistered() {
 }
 
 bool ToastNotification::AssignIfMsixAumid(Maybe<nsAutoString>& aAumid) {
+  static const auto getCurrentApplicationUserModelId =
+      reinterpret_cast<decltype(&::GetCurrentApplicationUserModelId)>(
+          GetProcAddress(GetModuleHandleW(L"kernel32.dll"),
+                         "GetCurrentApplicationUserModelId"));
+  if (!getCurrentApplicationUserModelId) {
+    return false;
+  }
   UINT32 len = 0;
   // ERROR_INSUFFICIENT_BUFFER signals that we're in an MSIX package, and
   // therefore should use the package's AUMID.
-  if (GetCurrentApplicationUserModelId(&len, nullptr) !=
+  if (getCurrentApplicationUserModelId(&len, nullptr) !=
       ERROR_INSUFFICIENT_BUFFER) {
     MOZ_LOG(sWASLog, LogLevel::Debug, ("Not an MSIX package"));
     return false;
   }
   mozilla::Buffer<wchar_t> buffer(len);
-  LONG success = GetCurrentApplicationUserModelId(&len, buffer.Elements());
+  LONG success = getCurrentApplicationUserModelId(&len, buffer.Elements());
   NS_ENSURE_TRUE(success == ERROR_SUCCESS, false);
 
   aAumid.emplace(buffer.Elements());

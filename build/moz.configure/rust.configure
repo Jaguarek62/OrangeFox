@@ -575,10 +575,28 @@ def rust_host_triple(rustc, host, rustc_host, rust_supported_targets, arm_target
     return rustc_target
 
 
-@depends(rustc, target, rust_supported_targets, arm_target, when=rust_compiler)
+option(
+    env="RUST_TARGET",
+    nargs=1,
+    when=rust_compiler,
+    help="Override the Rust compilation target",
+)
+
+
+@depends(
+    rustc, target, rust_supported_targets, arm_target, "RUST_TARGET", when=rust_compiler
+)
 @checking("for rust target triplet")
-def rust_target_triple(rustc, target, rust_supported_targets, arm_target):
-    rustc_target = detect_rustc_target(target, arm_target, rust_supported_targets)
+def rust_target_triple(rustc, target, rust_supported_targets, arm_target, override):
+    if override:
+        rustc_target = override[0]
+        candidates = rust_supported_targets.get(
+            (target.cpu, target.endianness, target.os), []
+        )
+        if not any(candidate.rust_target == rustc_target for candidate in candidates):
+            die("Rust target %s is incompatible with %s", rustc_target, target.alias)
+    else:
+        rustc_target = detect_rustc_target(target, arm_target, rust_supported_targets)
     assert_rust_compile(target, rustc_target, rustc)
     return rustc_target
 

@@ -51,8 +51,16 @@ static int64_t FileTimeToUnixMicroseconds(const FILETIME& ft) {
 }
 
 int64_t js::PRMJ_Now() {
+  static const auto preciseTime =
+      reinterpret_cast<decltype(&GetSystemTimePreciseAsFileTime)>(
+          GetProcAddress(GetModuleHandleW(L"kernel32.dll"),
+                         "GetSystemTimePreciseAsFileTime"));
   FILETIME ft;
-  GetSystemTimePreciseAsFileTime(&ft);
+  if (preciseTime) {
+    preciseTime(&ft);
+  } else {
+    GetSystemTimeAsFileTime(&ft);
+  }
   return FileTimeToUnixMicroseconds(ft);
 }
 #endif

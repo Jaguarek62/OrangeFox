@@ -414,9 +414,15 @@ getPackagedAppActivationKind() {
  */
 static bool IsPackagedAppAutostarted() {
 #ifndef __MINGW32__
+  static const auto get_current_package_full_name =
+      reinterpret_cast<decltype(&::GetCurrentPackageFullName)>(GetProcAddress(
+          GetModuleHandleW(L"kernel32.dll"), "GetCurrentPackageFullName"));
+  if (!get_current_package_full_name) {
+    return false;
+  }
   UINT32 length = 0;
 
-  LONG rc = GetCurrentPackageFullName(&length, NULL);
+  LONG rc = get_current_package_full_name(&length, NULL);
   if (rc == ERROR_INSUFFICIENT_BUFFER) {
     // There is a package name, so this is a packaged app. Check
     // to see if it was a startup task.

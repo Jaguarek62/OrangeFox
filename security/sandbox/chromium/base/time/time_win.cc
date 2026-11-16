@@ -86,8 +86,14 @@ FILETIME MicrosecondsToFileTime(int64_t us) {
 }
 
 int64_t CurrentWallclockMicroseconds() {
+  static const auto precise_time = reinterpret_cast<decltype(&::GetSystemTimePreciseAsFileTime)>(
+      ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"), "GetSystemTimePreciseAsFileTime"));
   FILETIME ft;
-  ::GetSystemTimePreciseAsFileTime(&ft);
+  if (precise_time) {
+    precise_time(&ft);
+  } else {
+    ::GetSystemTimeAsFileTime(&ft);
+  }
   return FileTimeToMicroseconds(ft);
 }
 

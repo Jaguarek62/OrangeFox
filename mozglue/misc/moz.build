@@ -114,7 +114,6 @@ if CONFIG["OS_ARCH"] == "WINNT":
         "ole32",
         "kernel32",
         "version",
-        "synchronization",
     ]
 
     if not CONFIG["JS_STANDALONE"]:

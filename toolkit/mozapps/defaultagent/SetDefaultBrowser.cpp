@@ -767,9 +767,13 @@ nsresult SetDefaultExtensionHandlersUserChoiceImpl(
   if (!IsWindows10BuildOrLater(10240)) {
     return NS_ERROR_NOT_AVAILABLE;
   }
+  static const auto getCurrentPackageFullName =
+      reinterpret_cast<decltype(&::GetCurrentPackageFullName)>(GetProcAddress(
+          GetModuleHandleW(L"kernel32.dll"), "GetCurrentPackageFullName"));
   UINT32 pfnLen = 0;
   bool inMsix =
-      GetCurrentPackageFullName(&pfnLen, nullptr) != APPMODEL_ERROR_NO_PACKAGE;
+      getCurrentPackageFullName &&
+      getCurrentPackageFullName(&pfnLen, nullptr) != APPMODEL_ERROR_NO_PACKAGE;
 
   if (inMsix) {
     return SetDefaultExtensionHandlersUserChoiceImplMsix(

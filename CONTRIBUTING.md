@@ -11,7 +11,7 @@ upstream contribution process with a reduced test case.
 - Target `win8-11` for current OrangeFox Beta fixes and Windows 8/8.1 through
   Windows 11 development.
 - Target `vista-7` for separate Vista / Windows 7 compatibility work. This branch
-  is experimental and does not yet provide a working port.
+  is work in progress. Follow the [Windows support policy](README.md#windows-support).
 
 Keep patches focused and explain the triggering problem, resulting behavior and
 validation. Preserve upstream provenance and licensing. Do not rewrite shared
@@ -32,9 +32,7 @@ python3 mach lint -l codespell -l file-whitespace -l trojan-source README.md CON
 
 Select focused tests where possible and use headless browser tests when
 appropriate. Redirect slow command output to a local file under `artifacts/`.
-Record the OS, test scope and limitations in the pull request. A simulated OS
-version, successful build or PE import audit does not prove execution on the
-actual target system.
+Include relevant validation with the pull request.
 
 ## Windows compatibility
 

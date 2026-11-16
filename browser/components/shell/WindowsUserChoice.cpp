@@ -483,17 +483,23 @@ bool CheckProgIDExists(const wchar_t* aProgID) {
 }
 
 nsresult GetMsixProgId(const wchar_t* assoc, UniquePtr<wchar_t[]>& aProgId) {
+  static const auto getCurrentPackageFullName =
+      reinterpret_cast<decltype(&::GetCurrentPackageFullName)>(GetProcAddress(
+          GetModuleHandleW(L"kernel32.dll"), "GetCurrentPackageFullName"));
+  if (!getCurrentPackageFullName) {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
   // Retrieve the registry path to the package from registry path:
   // clang-format off
   // HKEY_CLASSES_ROOT\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\[Package Full Name]\App\Capabilities\[FileAssociations | URLAssociations]\[File | URL]
   // clang-format on
 
   UINT32 pfnLen = 0;
-  LONG rv = GetCurrentPackageFullName(&pfnLen, nullptr);
+  LONG rv = getCurrentPackageFullName(&pfnLen, nullptr);
   NS_ENSURE_TRUE(rv != APPMODEL_ERROR_NO_PACKAGE, NS_ERROR_FAILURE);
 
   auto pfn = std::make_unique<wchar_t[]>(pfnLen);
-  rv = GetCurrentPackageFullName(&pfnLen, pfn.get());
+  rv = getCurrentPackageFullName(&pfnLen, pfn.get());
   NS_ENSURE_TRUE(rv == ERROR_SUCCESS, NS_ERROR_FAILURE);
 
   const wchar_t* assocSuffix;

@@ -7,11 +7,21 @@ pub unsafe fn RoGetAgileReference<P2>(
 where
     P2: windows_core::Param<windows_core::IUnknown>,
 {
-    windows_core::link!("combase.dll" "system" fn RoGetAgileReference(options : AgileReferenceOptions, riid : *const windows_core::GUID, punk : * mut core::ffi::c_void, ppagilereference : *mut * mut core::ffi::c_void) -> windows_core::HRESULT);
-    unsafe {
-        let mut result__ = core::mem::zeroed();
-        RoGetAgileReference(options, riid, punk.param().abi(), &mut result__)
-            .and_then(|| windows_core::Type::from_abi(result__))
+    #[cfg(target_vendor = "win7")]
+    {
+        let _ = (options, riid, punk);
+        Err(windows_core::Error::from_hresult(windows_core::HRESULT(
+            0x80004001u32 as _,
+        )))
+    }
+    #[cfg(not(target_vendor = "win7"))]
+    {
+        windows_core::link!("combase.dll" "system" fn RoGetAgileReference(options : AgileReferenceOptions, riid : *const windows_core::GUID, punk : * mut core::ffi::c_void, ppagilereference : *mut * mut core::ffi::c_void) -> windows_core::HRESULT);
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            RoGetAgileReference(options, riid, punk.param().abi(), &mut result__)
+                .and_then(|| windows_core::Type::from_abi(result__))
+        }
     }
 }
 pub const AGILEREFERENCE_DEFAULT: AgileReferenceOptions = AgileReferenceOptions(0i32);

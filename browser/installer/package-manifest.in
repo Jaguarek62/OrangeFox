@@ -107,7 +107,9 @@
 #endif
 #endif
 #ifdef MOZ_ORANGEFOX_WINDOWS81
+@BINPATH@/d3dcompiler_47.dll
 @BINPATH@/msvcp140_1.dll
+@BINPATH@/msvcp140_2.dll
 @BINPATH@/ucrtbase.dll
 @BINPATH@/api-ms-win-*.dll
 @BINPATH@/msvcp140.dll

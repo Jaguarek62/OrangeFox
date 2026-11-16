@@ -24,9 +24,18 @@ use windows_sys::Win32::{
     System::{
         Pipes::ConnectNamedPipe,
         Threading::{CreateEventA, GetCurrentProcess, ResetEvent, SetEvent, INFINITE},
-        IO::{CancelIoEx, GetOverlappedResultEx, OVERLAPPED},
+        IO::{CancelIoEx, OVERLAPPED},
     },
 };
+
+#[cfg(not(target_vendor = "win7"))]
+use windows_sys::Win32::System::IO::GetOverlappedResultEx;
+
+#[cfg(target_vendor = "win7")]
+#[path = "win7_io.rs"]
+mod win7_io;
+#[cfg(target_vendor = "win7")]
+use win7_io::get_overlapped_result_ex as GetOverlappedResultEx;
 
 pub(crate) const PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN: usize = 1;
 

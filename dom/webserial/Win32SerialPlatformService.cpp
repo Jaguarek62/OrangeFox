@@ -31,6 +31,23 @@
 namespace mozilla::dom {
 
 namespace {
+struct DeviceNotificationApi {
+  decltype(&::CM_Register_Notification) registerNotification;
+  decltype(&::CM_Unregister_Notification) unregisterNotification;
+};
+
+static const DeviceNotificationApi& NotificationApi() {
+  static const DeviceNotificationApi api = [] {
+    HMODULE module = GetModuleHandleW(L"cfgmgr32.dll");
+    return DeviceNotificationApi{
+        reinterpret_cast<decltype(&::CM_Register_Notification)>(
+            GetProcAddress(module, "CM_Register_Notification")),
+        reinterpret_cast<decltype(&::CM_Unregister_Notification)>(
+            GetProcAddress(module, "CM_Unregister_Notification"))};
+  }();
+  return api;
+}
+
 constexpr size_t kPropertyBufferSize = 256;
 constexpr unsigned int kDeviceChangeDelayMs = 200;
 constexpr wchar_t kDevicePathPrefix[] = L"\\\\.\\";
@@ -759,6 +776,10 @@ nsresult Win32SerialPlatformService::GetReadStreamImpl(
 }
 
 nsresult Win32SerialPlatformService::StartMonitoringDeviceChanges() {
+  const auto& api = NotificationApi();
+  if (!api.registerNotification || !api.unregisterNotification) {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
   if (mMonitoring) {
     return NS_OK;
   }
@@ -771,7 +792,7 @@ nsresult Win32SerialPlatformService::StartMonitoringDeviceChanges() {
   filter.FilterType = CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE;
   filter.u.DeviceInterface.ClassGuid = GUID_DEVINTERFACE_COMPORT;
 
-  CONFIGRET cr = CM_Register_Notification(
+  CONFIGRET cr = api.registerNotification(
       &filter, this, DeviceNotificationCallback, &mDeviceNotification);
 
   if (cr != CR_SUCCESS) {
@@ -813,7 +834,7 @@ void Win32SerialPlatformService::StopMonitoringDeviceChanges() {
       ("Win32SerialPlatformService[%p]::StopMonitoringDeviceChanges", this));
 
   if (mDeviceNotification) {
-    CM_Unregister_Notification(mDeviceNotification);
+    NotificationApi().unregisterNotification(mDeviceNotification);
     mDeviceNotification = nullptr;
   }
 

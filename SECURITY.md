@@ -1,14 +1,8 @@
 # OrangeFox security policy
 
-OrangeFox is an independent experimental browser based on Firefox / Gecko.
-OrangeFox 0.1 Beta on `win8-11` is the current development line. `vista-7` is
-experimental compatibility development and is not a supported, working Vista/7
-release. Neither branch has a guaranteed security support lifetime.
-
-The initial source release is based on Gecko `161.0a1` at the revision recorded
-in [README.md](README.md). Publishing this snapshot does not establish that it
-contains every subsequent upstream security fix. The automatic updater is
-disabled, so users must obtain and install updates manually.
+OrangeFox is an independent Firefox / Gecko fork. See the
+[Windows support policy](README.md#windows-support) for platform priorities.
+The `vista-7` port is work in progress. Updates are installed manually.
 
 ## Report a vulnerability privately
 

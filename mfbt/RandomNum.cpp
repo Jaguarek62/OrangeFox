@@ -82,7 +82,25 @@ MFBT_API bool GenerateRandomBytesFromOS(void* aBuffer, size_t aLength) {
   static const mozilla::StaticDynamicallyLinkedFunctionPtr<BOOL(WINAPI*)(
       PBYTE, SIZE_T)>
       pProcessPrng(L"bcryptprimitives.dll", "ProcessPrng");
-  return pProcessPrng && !!pProcessPrng(static_cast<PBYTE>(aBuffer), aLength);
+  if (pProcessPrng) {
+    return !!pProcessPrng(static_cast<PBYTE>(aBuffer), aLength);
+  }
+  static const mozilla::StaticDynamicallyLinkedFunctionPtr<BOOLEAN(WINAPI*)(
+      PVOID, ULONG)>
+      pRtlGenRandom(L"advapi32.dll", "SystemFunction036");
+  if (!pRtlGenRandom) {
+    return false;
+  }
+  auto* buffer = static_cast<PBYTE>(aBuffer);
+  while (aLength) {
+    ULONG chunk = aLength > UINT32_MAX ? UINT32_MAX : ULONG(aLength);
+    if (!pRtlGenRandom(buffer, chunk)) {
+      return false;
+    }
+    buffer += chunk;
+    aLength -= chunk;
+  }
+  return true;
 
 #elif defined(USE_ARC4RANDOM)  // defined(XP_WIN)
 

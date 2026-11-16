@@ -31,7 +31,7 @@ foreach ($name in @('CTI-ME.txt', 'INTEGRACE-CTI-ME.txt', 'Spustit-test.cmd', 'S
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'audit\probe-windows-exports.ps1') -Destination $stage
 $diagnostics = Join-Path $stage 'Diagnostika'
 New-Item -ItemType Directory -Path $diagnostics | Out-Null
-foreach ($name in @('ORANGEFOX-01-BETA.md', 'WINDOWS81-INTEGRATION.md', 'DIRECTCOMPOSITION-WINDOWS81.md', 'WINDOWS81-HARDWARE-R3.md')) {
+foreach ($name in @('ORANGEFOX-01-BETA.md', 'WINDOWS81-INTEGRATION.md', 'DIRECTCOMPOSITION-WINDOWS81.md')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "audit\$name") -Destination $diagnostics
 }
 $manifest = foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse | Sort-Object FullName) {

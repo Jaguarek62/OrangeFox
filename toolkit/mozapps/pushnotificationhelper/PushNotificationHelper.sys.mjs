@@ -16,9 +16,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 ChromeUtils.defineLazyGetter(lazy, "gImpl", () => {
-  // This is currently gated to just windows - but we'd
+  // This is currently gated to Windows 8 or later - but we'd
   // like to expand to other platforms later.
-  if (AppConstants.platform == "win") {
+  if (AppConstants.isPlatformAndVersionAtLeast("win", "6.2")) {
     return lazy.WindowsPushNotificationHelper;
   }
 

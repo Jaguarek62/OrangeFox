@@ -190,9 +190,16 @@ static DWORD ExceptionHandler(PEXCEPTION_RECORD exceptionRecord,
 }
 
 // Required for enabling Stackwalking on windows using external tools.
-extern "C" NTSYSAPI DWORD NTAPI RtlAddGrowableFunctionTable(
-    PVOID* DynamicTable, PRUNTIME_FUNCTION FunctionTable, DWORD EntryCount,
-    DWORD MaximumEntryCount, ULONG_PTR RangeBase, ULONG_PTR RangeEnd);
+using RtlAddGrowableFunctionTableFn = DWORD(NTAPI*)(PVOID*, PRUNTIME_FUNCTION,
+                                                    DWORD, DWORD, ULONG_PTR,
+                                                    ULONG_PTR);
+
+static RtlAddGrowableFunctionTableFn AddGrowableFunctionTable() {
+  static const auto function =
+      reinterpret_cast<RtlAddGrowableFunctionTableFn>(GetProcAddress(
+          GetModuleHandleW(L"ntdll.dll"), "RtlAddGrowableFunctionTable"));
+  return function;
+}
 
 // For an explanation of the problem being solved here, see
 // SetJitExceptionFilter in jsfriendapi.h.
@@ -281,11 +288,17 @@ static bool RegisterExecutableMemory(void* p, size_t bytes, size_t pageSize) {
   // immediately.
   {
     AutoSuppressStackWalking suppress;
-    DWORD result = RtlAddGrowableFunctionTable(
-        &r->dynamicTable, &r->runtimeFunction, 1, 1, (ULONG_PTR)p,
-        (ULONG_PTR)p + bytes - pageSize);
-    if (result != S_OK) {
-      return false;
+    if (auto addGrowable = AddGrowableFunctionTable()) {
+      DWORD result = addGrowable(&r->dynamicTable, &r->runtimeFunction, 1, 1,
+                                 (ULONG_PTR)p, (ULONG_PTR)p + bytes - pageSize);
+      if (result != S_OK) {
+        return false;
+      }
+    } else {
+      r->dynamicTable = nullptr;
+      if (!RtlAddFunctionTable(&r->runtimeFunction, 1, (DWORD64)p)) {
+        return false;
+      }
     }
   }
 
@@ -298,8 +311,10 @@ static bool RegisterExecutableMemory(void* p, size_t bytes, size_t pageSize) {
 }
 
 static void UnregisterExecutableMemory(void* p, size_t bytes, size_t pageSize) {
-  // There's no such thing as RtlUninstallFunctionTableCallback, so there's
-  // nothing to do here.
+  auto* record = static_cast<ExceptionHandlerRecord*>(p);
+  if (!record->dynamicTable) {
+    RtlDeleteFunctionTable(&record->runtimeFunction);
+  }
 }
 #  endif
 

@@ -1139,12 +1139,17 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
       (void)NS_WARN_IF(!mozilla::widget::WinTaskbar::GenerateAppUserModelID(
           aumid, usePrivateAumid));
       if (!usePrivateAumid && widget::WinUtils::HasPackageIdentity()) {
+        static const auto getCurrentApplicationUserModelId =
+            reinterpret_cast<decltype(&::GetCurrentApplicationUserModelId)>(
+                GetProcAddress(GetModuleHandleW(L"kernel32.dll"),
+                               "GetCurrentApplicationUserModelId"));
         // On MSIX we should always have a provided process AUMID
         // that we can explicitly assign to a regular window.
         UINT32 maxLength = MAX_PATH;
         aumid.SetLength(maxLength);
         (void)NS_WARN_IF(
-            GetCurrentApplicationUserModelId(&maxLength, aumid.get()));
+            !getCurrentApplicationUserModelId ||
+            getCurrentApplicationUserModelId(&maxLength, aumid.get()));
       }
       if (!FAILED(InitPropVariantFromString(aumid.get(), &pv))) {
         if (!FAILED(pPropStore->SetValue(PKEY_AppUserModel_ID, pv))) {

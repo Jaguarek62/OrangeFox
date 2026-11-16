@@ -5,7 +5,10 @@
 #include "mozilla/mscom/AgileReference.h"
 
 #include "mozilla/Assertions.h"
+#include "mozilla/DynamicallyLinkedFunctionPtr.h"
 #include "mozilla/mscom/Utils.h"
+
+#include "Win7AgileReference.h"
 
 namespace mozilla::mscom::detail {
 
@@ -13,8 +16,14 @@ HRESULT AgileReference_CreateImpl(RefPtr<IAgileReference>& aRefPtr, REFIID riid,
                                   IUnknown* aObject) {
   MOZ_ASSERT(aObject);
   MOZ_ASSERT(IsCOMInitializedOnCurrentThread());
-  return ::RoGetAgileReference(AGILEREFERENCE_DEFAULT, riid, aObject,
-                               getter_AddRefs(aRefPtr));
+  static const StaticDynamicallyLinkedFunctionPtr<
+      decltype(&::RoGetAgileReference)>
+      getAgileReference(L"combase.dll", "RoGetAgileReference");
+  if (getAgileReference) {
+    return getAgileReference(AGILEREFERENCE_DEFAULT, riid, aObject,
+                             getter_AddRefs(aRefPtr));
+  }
+  return Win7AgileReference::Create(riid, aObject, getter_AddRefs(aRefPtr));
 }
 
 HRESULT AgileReference_ResolveImpl(RefPtr<IAgileReference> const& aRefPtr,
