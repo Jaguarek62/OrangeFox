@@ -55,6 +55,8 @@ if CONFIG["OS_TARGET"] == "Darwin":
 if CONFIG["OS_ARCH"] == "WINNT":
     SOURCES += [
         "TestRenderD3D11TextureHost.cpp",
+        "TestSharedVideoTexture.cpp",
+        "TestVideoProcessorD3D11.cpp",
     ]
 
 UNIFIED_SOURCES += [

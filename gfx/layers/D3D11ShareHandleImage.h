@@ -53,6 +53,7 @@ class D3D11RecycleAllocator final : public TextureClientRecycleAllocator {
    */
   RefPtr<ID3D11Device> mImageDevice;
   gfx::SurfaceFormat mUsableSurfaceFormat;
+  bool mRequiresKeyedMutex = false;
 
   RefPtr<ID3D11Texture2D> mStagingTexture;
   gfx::IntSize mStagingTextureSize;

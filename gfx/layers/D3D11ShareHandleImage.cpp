@@ -118,39 +118,43 @@ class MOZ_RAII D3D11TextureClientAllocationHelper
       gfx::ColorRange aColorRange, gfx::TransferFunction aTransferFunction,
       const Maybe<gfx::HDRMetadata>& aHDRMetadata, const gfx::IntSize& aSize,
       TextureAllocationFlags aAllocFlags, ID3D11Device* aDevice,
-      TextureFlags aTextureFlags)
+      TextureFlags aTextureFlags, bool& aRequiresKeyedMutex)
       : ITextureClientAllocationHelper(aFormat, aSize, BackendSelector::Content,
                                        aTextureFlags, aAllocFlags),
         mColorSpace(aColorSpace),
         mColorRange(aColorRange),
         mTransferFunction(aTransferFunction),
         mHDRMetadata(aHDRMetadata),
-        mDevice(aDevice) {}
+        mDevice(aDevice),
+        mRequiresKeyedMutex(aRequiresKeyedMutex) {}
 
   bool IsCompatible(TextureClient* aTextureClient) override {
     D3D11TextureData* textureData =
         aTextureClient->GetInternalData()->AsD3D11TextureData();
     if (!textureData || aTextureClient->GetFormat() != mFormat ||
-        aTextureClient->GetSize() != mSize) {
+        aTextureClient->GetSize() != mSize ||
+        textureData->GetTextureAllocationFlags() != mAllocationFlags) {
       return false;
     }
-    // TODO: Should we also check for change in the allocation flags if RGBA?
     return (aTextureClient->GetFormat() != gfx::SurfaceFormat::NV12 &&
             aTextureClient->GetFormat() != gfx::SurfaceFormat::P010 &&
             aTextureClient->GetFormat() != gfx::SurfaceFormat::P016) ||
            (textureData->mColorSpace == mColorSpace &&
             textureData->GetColorRange() == mColorRange &&
             textureData->GetTransferFunction() == mTransferFunction &&
-            textureData->GetHDRMetadata() == mHDRMetadata &&
-            textureData->GetTextureAllocationFlags() == mAllocationFlags);
+            textureData->GetHDRMetadata() == mHDRMetadata);
   }
 
   already_AddRefed<TextureClient> Allocate(
       KnowsCompositor* aAllocator) override {
-    D3D11TextureData* data =
-        D3D11TextureData::Create(mSize, mFormat, mAllocationFlags, mDevice);
+    D3D11TextureData* data = D3D11TextureData::CreateForVideo(
+        mSize, mFormat, mAllocationFlags, mDevice);
     if (!data) {
       return nullptr;
+    }
+    if ((mAllocationFlags & ALLOC_MANUAL_SYNCHRONIZATION) &&
+        (data->GetTextureAllocationFlags() & USE_D3D11_KEYED_MUTEX)) {
+      mRequiresKeyedMutex = true;
     }
     data->mColorSpace = mColorSpace;
     data->SetColorRange(mColorRange);
@@ -166,6 +170,7 @@ class MOZ_RAII D3D11TextureClientAllocationHelper
   const gfx::TransferFunction mTransferFunction;
   const Maybe<gfx::HDRMetadata> mHDRMetadata;
   const RefPtr<ID3D11Device> mDevice;
+  bool& mRequiresKeyedMutex;
 };
 
 D3D11RecycleAllocator::D3D11RecycleAllocator(
@@ -207,6 +212,7 @@ already_AddRefed<TextureClient> D3D11RecycleAllocator::CreateOrRecycleClient(
   RefPtr<ID3D11Device> device = gfx::DeviceManagerDx::Get()->GetImageDevice();
   if (!!mImageDevice && mImageDevice != device) {
     ShrinkToMinimumSize();
+    mRequiresKeyedMutex = false;
   }
   mImageDevice = device;
 
@@ -220,10 +226,14 @@ already_AddRefed<TextureClient> D3D11RecycleAllocator::CreateOrRecycleClient(
     // in practice.
     allocFlags = TextureAllocationFlags::ALLOC_MANUAL_SYNCHRONIZATION;
   }
+  if (mRequiresKeyedMutex) {
+    allocFlags = TextureAllocationFlags::USE_D3D11_KEYED_MUTEX;
+  }
 
   D3D11TextureClientAllocationHelper helper(
       mUsableSurfaceFormat, aColorSpace, aColorRange, aTransferFunction,
-      aHDRMetadata, aSize, allocFlags, mDevice, layers::TextureFlags::DEFAULT);
+      aHDRMetadata, aSize, allocFlags, mDevice, layers::TextureFlags::DEFAULT,
+      mRequiresKeyedMutex);
 
   RefPtr<TextureClient> textureClient =
       CreateOrRecycle(helper).unwrapOr(nullptr);
