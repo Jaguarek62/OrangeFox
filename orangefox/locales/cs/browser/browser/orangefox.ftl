@@ -40,3 +40,16 @@ orangefox-newtab-error = Akci se nepodařilo dokončit. Zkuste to znovu.
 orangefox-tab-memory-estimate = Odhad paměti: { NUMBER($memory, maximumFractionDigits: 1) } MiB
     .title = Přibližný podíl paměti obsahových procesů této karty. Sdílená paměť se dělí mezi karty; paměť prohlížeče a GPU není zahrnuta.
 orangefox-tab-memory-unavailable = Odhad paměti není dostupný
+
+orangefox-update-check = Vyhledat aktualizace
+orangefox-update-download = Stáhnout aktualizaci
+orangefox-update-install = Otevřít instalátor
+orangefox-update-checking = Hledají se aktualizace na GitHubu…
+orangefox-update-available = Je dostupná beta { $version }.
+orangefox-update-current = Žádná novější kompatibilní aktualizace nebyla nalezena.
+orangefox-update-check-failed = GitHub se nepodařilo zkontrolovat. Zkuste to později.
+orangefox-update-downloading = Instalátor se stahuje a ověřuje…
+orangefox-update-download-failed = Instalátor se nepodařilo stáhnout nebo ověřit. Zkuste to znovu.
+orangefox-update-ready = Instalátor je ověřený. Otevřete ho a ponechte stávající složku instalace.
+orangefox-update-opening = Instalátor se před otevřením znovu ověřuje…
+orangefox-update-open-failed = Ověřený instalátor se nepodařilo otevřít. Znovu vyhledejte aktualizace a stáhněte ho.

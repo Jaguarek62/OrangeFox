@@ -10,6 +10,17 @@ lightweight new tab page and Windows shell integration.
 This is an experimental project, maintained independently of Mozilla. It is not
 an official Mozilla product.
 
+## Updating OrangeFox
+
+In a build with the GitHub updater, open **Help → About OrangeFox** and select
+**Check for updates**. When a newer compatible beta is available, select
+**Download update** and then **Open installer**. Keep your current
+installation folder in the installer. The updater checks the download before
+you open it.
+
+Existing builds without this option can download the installer from
+[OrangeFox Releases](https://github.com/Jaguarek62/OrangeFox/releases).
+
 ## Branches
 
 | Branch | Purpose | Status |

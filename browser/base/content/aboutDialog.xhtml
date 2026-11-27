@@ -57,6 +57,16 @@
 #endif
 
         <description id="orangefoxEngine" class="text-blurb" hidden="true"/>
+#if defined(MOZ_ORANGEFOX) && defined(XP_WIN)
+        <vbox id="orangefoxUpdateBox" hidden="true">
+          <hbox>
+            <button id="orangefoxUpdateCheck" data-l10n-id="orangefox-update-check"/>
+            <button id="orangefoxUpdateDownload" data-l10n-id="orangefox-update-download" hidden="true"/>
+            <button id="orangefoxUpdateInstall" data-l10n-id="orangefox-update-install" hidden="true"/>
+          </hbox>
+          <description id="orangefoxUpdateStatus" class="text-blurb" role="status"/>
+        </vbox>
+#endif
         <label id="distribution" class="text-blurb"/>
         <label id="distributionId" class="text-blurb"/>
 
@@ -160,4 +170,7 @@
   </keyset>
 
   <script src="chrome://browser/content/aboutDialog.js"/>
+#if defined(MOZ_ORANGEFOX) && defined(XP_WIN)
+  <html:script type="module" src="chrome://browser/content/aboutDialog-orangefoxUpdater.mjs"/>
+#endif
 </window>

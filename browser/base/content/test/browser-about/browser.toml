@@ -18,6 +18,10 @@ support-files = [
 
 ["browser_orangefoxBeta.js"]
 
+["browser_orangefoxGitHubUpdater.js"]
+run-if = ["os == 'win' && arch == 'x86_64'"]
+skip-if = ["msix"]
+
 ["browser_orangefoxUpdate.js"]
 support-files = [
   "file_legacySymbols.html",

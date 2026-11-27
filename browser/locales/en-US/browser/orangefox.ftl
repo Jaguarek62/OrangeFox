@@ -40,3 +40,16 @@ orangefox-newtab-error = This action could not be completed. Please try again.
 orangefox-tab-memory-estimate = Estimated memory: { NUMBER($memory, maximumFractionDigits: 1) } MiB
     .title = An approximate share of the memory used by this tab's content processes. Shared memory is divided between tabs; browser and GPU memory are excluded.
 orangefox-tab-memory-unavailable = Memory estimate unavailable
+
+orangefox-update-check = Check for updates
+orangefox-update-download = Download update
+orangefox-update-install = Open installer
+orangefox-update-checking = Checking GitHub for updates…
+orangefox-update-available = Beta { $version } is available.
+orangefox-update-current = No newer compatible update was found.
+orangefox-update-check-failed = Unable to check GitHub. Try again later.
+orangefox-update-downloading = Downloading and verifying the installer…
+orangefox-update-download-failed = The installer could not be downloaded or verified. Try again.
+orangefox-update-ready = Installer verified. Open it and keep your current installation folder.
+orangefox-update-opening = Verifying the installer before opening…
+orangefox-update-open-failed = Unable to open the verified installer. Check for updates to download it again.
