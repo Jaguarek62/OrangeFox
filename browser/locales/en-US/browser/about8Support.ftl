@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 eight-support-title = OrangeFox Windows 8.1 GPU diagnostics
-eight-support-description = Test WebGL rendering and collect the active compositor, graphics adapters, drivers and graphics decision log. The JSON report is saved directly to your Desktop. Nothing is uploaded.
+eight-support-description = Test WebGL rendering and collect the active compositor, graphics adapters, drivers and graphics decision log. The JSON report is saved directly to your Desktop. The GPU test does not upload this report.
 eight-support-scope = This is a short rendering test, not a stability benchmark. A pass requires hardware WebRender and both WebGL tests on a detected hardware D3D11 renderer. Video decoding is not tested.
 eight-support-run = Run GPU test and save to Desktop
 eight-support-retry = Retry saving to Desktop

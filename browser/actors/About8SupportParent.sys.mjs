@@ -7,6 +7,8 @@ import {
   evaluateAcceleration,
 } from "resource:///actors/About8Support.sys.mjs";
 
+import { OrangeFoxDiagnostics } from "resource:///actors/OrangeFoxDiagnostics.sys.mjs";
+
 function readGraphics() {
   const graphics = { errors: {} };
   try {
@@ -84,6 +86,12 @@ export class About8SupportParent extends JSWindowActorParent {
       throw new Error(
         "GPU diagnostics require the top-level about:8support page"
       );
+    }
+    if (name === "About8Support:DiagnosticsState") {
+      return OrangeFoxDiagnostics.state();
+    }
+    if (name === "About8Support:SetDiagnosticsEnabled") {
+      return OrangeFoxDiagnostics.setEnabled(data);
     }
     if (name === "About8Support:Begin") {
       return this.begin();

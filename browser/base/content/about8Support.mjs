@@ -273,3 +273,43 @@ runButton.addEventListener("click", async () => {
   }
 });
 retryButton.addEventListener("click", saveResults);
+
+async function loadDiagnosticsSettings() {
+  const state = await RPMSendQuery("About8Support:DiagnosticsState");
+  if (!state.applicable) {
+    return;
+  }
+  const checkbox = document.getElementById("send-diagnostics");
+  const info = document.getElementById("diagnostics-info");
+  function show(current) {
+    checkbox.checked = current.enabled;
+    if (!current.configured) {
+      document.l10n.setAttributes(info, "orangefox-diagnostics-unconfigured");
+    } else {
+      info.removeAttribute("data-l10n-id");
+      info.textContent = "";
+    }
+  }
+  show(state);
+  document.getElementById("diagnostics").hidden = false;
+  checkbox.addEventListener("change", async event => {
+    if (!event.isTrusted) {
+      return;
+    }
+    checkbox.disabled = true;
+    try {
+      show(
+        await RPMSendQuery(
+          "About8Support:SetDiagnosticsEnabled",
+          checkbox.checked
+        )
+      );
+    } catch {
+      checkbox.checked = !checkbox.checked;
+      document.l10n.setAttributes(info, "orangefox-diagnostics-change-error");
+    } finally {
+      checkbox.disabled = false;
+    }
+  });
+}
+loadDiagnosticsSettings().catch(console.error);

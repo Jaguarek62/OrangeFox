@@ -29,7 +29,12 @@ export let RemotePageAccessManager = {
    */
   accessMap: {
     "about:8support": {
-      RPMSendQuery: ["About8Support:Begin", "About8Support:Finish"],
+      RPMSendQuery: [
+        "About8Support:Begin",
+        "About8Support:Finish",
+        "About8Support:DiagnosticsState",
+        "About8Support:SetDiagnosticsEnabled",
+      ],
     },
     "about:certerror": {
       RPMSendAsyncMessage: [

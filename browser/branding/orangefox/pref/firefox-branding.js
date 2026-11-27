@@ -32,6 +32,8 @@ pref("app.update.promptWaitTime", 86400);
 // URL user can browse to manually if for some reason all update installation
 // attempts fail.
 pref("app.update.url.manual", "https://github.com/Jaguarek62/OrangeFox/releases");
+pref("orangefox.diagnostics.enabled", true);
+pref("orangefox.diagnostics.endpoint", "");
 pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
 // A default value for the "More information about this update" link
 // supplied in the "An update is available" page of the update wizard.

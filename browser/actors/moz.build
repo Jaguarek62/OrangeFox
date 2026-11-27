@@ -148,6 +148,7 @@ FINAL_TARGET_FILES.actors += [
 ]
 
 FINAL_TARGET_FILES.actors += [
+    "OrangeFoxDiagnostics.sys.mjs",
     "OrangeFoxNewTabChild.sys.mjs",
     "OrangeFoxNewTabParent.sys.mjs",
 ]

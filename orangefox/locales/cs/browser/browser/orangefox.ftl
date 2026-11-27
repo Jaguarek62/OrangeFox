@@ -40,3 +40,12 @@ orangefox-newtab-error = Akci se nepodařilo dokončit. Zkuste to znovu.
 orangefox-tab-memory-estimate = Odhad paměti: { NUMBER($memory, maximumFractionDigits: 1) } MiB
     .title = Přibližný podíl paměti obsahových procesů této karty. Sdílená paměť se dělí mezi karty; paměť prohlížeče a GPU není zahrnuta.
 orangefox-tab-memory-unavailable = Odhad paměti není dostupný
+
+orangefox-diagnostics-heading = Diagnostika bety
+orangefox-diagnostics-description = OrangeFox posílá jednou denně technický report s verzí Windows, kategoriemi hardwaru a počty chyb grafiky. Používá náhodné ID instalace. Údaje o prohlížení ani cesty k souborům neobsahuje.
+orangefox-diagnostics-toggle = Odesílat technickou diagnostiku
+orangefox-diagnostics-unconfigured = V této sestavě není nastaven diagnostický server.
+orangefox-diagnostics-change-error = Nastavení diagnostiky se nepodařilo uložit.
+orangefox-diagnostics-notice = Tato beta začne po 24 hodinách odesílat technické údaje. Odesílání lze vypnout v nastavení diagnostiky.
+orangefox-diagnostics-settings = Nastavení diagnostiky
+orangefox-diagnostics-disable = Vypnout odesílání

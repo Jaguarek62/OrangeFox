@@ -12,6 +12,7 @@
     <meta name="color-scheme" content="light dark" />
     <title data-l10n-id="eight-support-title"></title>
     <link rel="localization" href="browser/about8Support.ftl" />
+    <link rel="localization" href="browser/orangefox.ftl" />
     <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
     <link rel="stylesheet" href="chrome://browser/content/about8Support.css" />
     <script
@@ -32,6 +33,15 @@
       ></button>
       <p id="status" role="status" data-l10n-id="eight-support-ready"></p>
       <p id="save-location" role="status"></p>
+      <section id="diagnostics" hidden aria-labelledby="diagnostics-heading">
+        <h2 id="diagnostics-heading" data-l10n-id="orangefox-diagnostics-heading"></h2>
+        <p data-l10n-id="orangefox-diagnostics-description"></p>
+        <label>
+          <input type="checkbox" id="send-diagnostics" />
+          <span data-l10n-id="orangefox-diagnostics-toggle"></span>
+        </label>
+        <p id="diagnostics-info" role="status"></p>
+      </section>
       <section aria-labelledby="webgl-heading">
         <h2 id="webgl-heading" data-l10n-id="eight-support-webgl-heading"></h2>
         <p data-l10n-id="eight-support-foreground"></p>

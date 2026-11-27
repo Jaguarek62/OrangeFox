@@ -44,6 +44,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   OnboardingMessageProvider:
     "resource:///modules/asrouter/OnboardingMessageProvider.sys.mjs",
+  OrangeFoxDiagnostics: "resource:///actors/OrangeFoxDiagnostics.sys.mjs",
   PageDataService:
     "moz-src:///browser/components/pagedata/PageDataService.sys.mjs",
   PdfJs: "resource://pdf.js/PdfJs.sys.mjs",
@@ -851,6 +852,14 @@ BrowserGlue.prototype = {
       return;
     }
     this._windowsWereRestored = true;
+    if (AppConstants.MOZ_APP_NAME === "orangefox") {
+      const win = lazy.BrowserWindowTracker.getTopWindow({ private: false });
+      if (win && !lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
+        Services.tm.idleDispatchToMainThread(() => {
+          lazy.OrangeFoxDiagnostics.initialize(win).catch(console.error);
+        });
+      }
+    }
 
     lazy.PreonboardingSplash.maybeShowStartupSplash();
     lazy.BrowserUsageTelemetry.init();

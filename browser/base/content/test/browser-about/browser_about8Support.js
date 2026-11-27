@@ -167,3 +167,109 @@ add_task(async function test_gpu_report_saved_to_desktop() {
     await IOUtils.remove(directory, { recursive: true });
   }
 });
+
+add_task(async function test_beta_diagnostics_notice_and_switch() {
+  const { OrangeFoxDiagnostics, summarizeGpuErrors } =
+    ChromeUtils.importESModule(
+      "resource:///actors/OrangeFoxDiagnostics.sys.mjs"
+    );
+  if (!OrangeFoxDiagnostics.applicable) {
+    return;
+  }
+  const directory = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "orangefox-diagnostics-test"
+  );
+  const pref = "orangefox.diagnostics.endpoint";
+  const defaults = Services.prefs.getDefaultBranch("");
+  const originalEndpoint = defaults.getStringPref(pref, "");
+  const url = "https://diagnostics.example.org/v1/reports";
+  const sandbox = sinon.createSandbox();
+  let initialized = false;
+  try {
+    sandbox.stub(OrangeFoxDiagnostics, "_directory").returns(directory);
+    defaults.setStringPref(pref, url);
+    const moduleGlobal = Cu.getGlobalForObject(OrangeFoxDiagnostics);
+    const originalFetch = moduleGlobal.fetch;
+    const requests = [];
+    sandbox.stub(moduleGlobal, "fetch").callsFake((input, options) => {
+      if (input !== url) {
+        return originalFetch(input, options);
+      }
+      requests.push(options);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    const appendNotification = sandbox.stub().resolves();
+    const win = {
+      document: { l10n: { addResourceIds() {} } },
+      gNotificationBox: { appendNotification, PRIORITY_INFO_MEDIUM: 1 },
+    };
+
+    Assert.equal((await OrangeFoxDiagnostics.state()).enabled, true);
+    await OrangeFoxDiagnostics.initialize(win);
+    initialized = true;
+    Assert.ok(appendNotification.calledOnce, "Displays a first-run disclosure");
+    Assert.equal(
+      requests.length,
+      0,
+      "No report before the disclosure grace period"
+    );
+    const identityPath = PathUtils.join(directory, "identity.json");
+    const identity = await IOUtils.readJSON(identityPath);
+    identity.notifiedAt = Date.now() - 25 * 60 * 60 * 1000;
+    await IOUtils.writeJSON(identityPath, identity);
+
+    await OrangeFoxDiagnostics.send();
+    await OrangeFoxDiagnostics.send();
+    Assert.equal(requests.length, 1, "At most one submission attempt per day");
+    Assert.equal(requests[0].credentials, "omit");
+    Assert.equal(requests[0].redirect, "error");
+    const payload = JSON.parse(requests[0].body);
+    Assert.deepEqual(Object.keys(payload).sort(), [
+      "buildId",
+      "graphics",
+      "hardware",
+      "installationId",
+      "os",
+      "schema",
+    ]);
+    Assert.equal(payload.installationId, identity.id);
+    Assert.deepEqual(
+      summarizeGpuErrors([
+        "CreateTexture2D failure from \\private\\file",
+        "DXGI_ERROR_DEVICE_HUNG",
+        "unknown URL https://example.org/private",
+      ]),
+      { texture: 1, media: 0, deviceLost: 1, composition: 0 },
+      "Only enumerated counters are collected from log lines"
+    );
+    await BrowserTestUtils.withNewTab("about:8support", async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        const checkbox = content.document.getElementById("send-diagnostics");
+        await ContentTaskUtils.waitForCondition(() => checkbox.checked);
+      });
+      await BrowserTestUtils.synthesizeMouseAtCenter(
+        "#send-diagnostics",
+        {},
+        browser
+      );
+      await TestUtils.waitForCondition(
+        async () => !(await OrangeFoxDiagnostics.state()).enabled,
+        "The beta diagnostics switch disables reporting"
+      );
+    });
+    await IOUtils.remove(PathUtils.join(directory, "last-attempt"));
+    await OrangeFoxDiagnostics.send();
+    Assert.equal(requests.length, 1, "Disabled installations submit nothing");
+  } finally {
+    if (initialized) {
+      Cc["@mozilla.org/updates/timer-manager;1"]
+        .getService(Ci.nsIUpdateTimerManager)
+        .unregisterTimer("orangefox-diagnostics");
+      Services.obs.removeObserver(OrangeFoxDiagnostics, "quit-application");
+    }
+    defaults.setStringPref(pref, originalEndpoint);
+    sandbox.restore();
+    await IOUtils.remove(directory, { recursive: true });
+  }
+});

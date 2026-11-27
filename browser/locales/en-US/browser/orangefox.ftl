@@ -40,3 +40,12 @@ orangefox-newtab-error = This action could not be completed. Please try again.
 orangefox-tab-memory-estimate = Estimated memory: { NUMBER($memory, maximumFractionDigits: 1) } MiB
     .title = An approximate share of the memory used by this tab's content processes. Shared memory is divided between tabs; browser and GPU memory are excluded.
 orangefox-tab-memory-unavailable = Memory estimate unavailable
+
+orangefox-diagnostics-heading = Beta diagnostics
+orangefox-diagnostics-description = OrangeFox sends a daily technical report with your Windows version, hardware categories and graphics error counts. It uses a random installation ID. It does not include browsing activity or file paths.
+orangefox-diagnostics-toggle = Send technical diagnostics
+orangefox-diagnostics-unconfigured = This build has no diagnostic server configured.
+orangefox-diagnostics-change-error = The diagnostic setting could not be saved.
+orangefox-diagnostics-notice = This beta starts sending technical diagnostics after 24 hours. You can turn off sending in diagnostic settings.
+orangefox-diagnostics-settings = Diagnostic settings
+orangefox-diagnostics-disable = Turn off sending
