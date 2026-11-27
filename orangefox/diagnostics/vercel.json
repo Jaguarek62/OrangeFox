@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "public": false,
+  "regions": ["fra1"],
+  "crons": [
+    { "path": "/internal/prune", "schedule": "17 1 * * *" }
+  ]
+}

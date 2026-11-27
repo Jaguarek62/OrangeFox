@@ -33,7 +33,10 @@ pref("app.update.promptWaitTime", 86400);
 // attempts fail.
 pref("app.update.url.manual", "https://github.com/Jaguarek62/OrangeFox/releases");
 pref("orangefox.diagnostics.enabled", true);
-pref("orangefox.diagnostics.endpoint", "");
+pref(
+  "orangefox.diagnostics.endpoint",
+  "https://orangefox-telemetry.vercel.app/v1/reports"
+);
 pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
 // A default value for the "More information about this update" link
 // supplied in the "An update is available" page of the update wizard.

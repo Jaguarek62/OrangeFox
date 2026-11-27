@@ -23,16 +23,17 @@ receive automatic updates.
 
 ## Beta diagnostics
 
-OrangeFox Beta enables technical diagnostics by default. When a diagnostic
-server is configured, a first-run notice appears at least 24 hours before
-the first report. Open `about:8support` and clear **Send technical diagnostics**
-to stop sending.
+OrangeFox Beta 4 enables technical diagnostics by default. OrangeFox shows a
+notice at least 24 hours before the first report. Open `about:8support` and
+clear **Send technical diagnostics** to stop sending.
 
 Reports include a random installation ID, Windows and browser build numbers,
 hardware categories, graphics driver versions and categorized graphics error
 counts. They contain no browsing history, page addresses, names or file paths.
-The collector deletes reports after 30 days. The GPU test on the same page
-saves its separate detailed report locally.
+OrangeFox sends reports over HTTPS to its collector on Vercel, with at most
+one report per installation per day. Reports are kept in private storage in
+Frankfurt and deleted after 30 days. The GPU test on the same page saves its
+separate detailed report locally.
 
 ## Branches
 
