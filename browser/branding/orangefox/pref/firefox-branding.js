@@ -31,10 +31,11 @@ pref("app.update.interval", 86400); // 24 hours
 pref("app.update.promptWaitTime", 86400);
 // URL user can browse to manually if for some reason all update installation
 // attempts fail.
-pref("app.update.url.manual", "");
+pref("app.update.url.manual", "https://github.com/Jaguarek62/OrangeFox/releases");
+pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
 // A default value for the "More information about this update" link
 // supplied in the "An update is available" page of the update wizard.
-pref("app.update.url.details", "");
+pref("app.update.url.details", "https://github.com/Jaguarek62/OrangeFox/releases");
 
 // The number of days a binary is permitted to be old
 // without checking for an update.  This assumes that

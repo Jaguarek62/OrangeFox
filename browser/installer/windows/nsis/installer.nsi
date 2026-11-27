@@ -1634,6 +1634,15 @@ Function .onInit
   ${GetExistingInstallPath} $0
   ${If} "$0" == ""
     StrCpy $HadOldInstall false
+!if "${UpdateChannel}" == "orangefox-win8-11"
+    ${GetDArg} $1
+    ${If} "$1" == ""
+      UAC::IsAdmin
+      ${If} "$0" != "1"
+        StrCpy $INSTDIR "$LOCALAPPDATA\Programs\${BrandFullName}"
+      ${EndIf}
+    ${EndIf}
+!endif
   ${Else}
     StrCpy $HadOldInstall true
     ${UseExistingInstallPathIfNoInstallDirArg} $0

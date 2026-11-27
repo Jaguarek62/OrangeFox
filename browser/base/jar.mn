@@ -12,9 +12,6 @@ browser.jar:
         content/browser/orangefoxNewTab.css            (content/orangefoxNewTab.css)
         content/browser/orangefoxNewTab.mjs            (content/orangefoxNewTab.mjs)
 
-#ifdef MOZ_ORANGEFOX
-        content/browser/aboutDialog-orangefoxUpdater.mjs (content/aboutDialog-orangefoxUpdater.mjs)
-#endif
         content/browser/aboutDialog-appUpdater.js     (content/aboutDialog-appUpdater.js)
 *       content/browser/aboutDialog.xhtml                    (content/aboutDialog.xhtml)
         content/browser/aboutDialog.js                (content/aboutDialog.js)

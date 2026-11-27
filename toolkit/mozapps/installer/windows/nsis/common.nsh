@@ -5516,7 +5516,13 @@
         ; We'll check the user's permission level later on to determine the
         ; default install path (which will be the real install path for /S).
         ; If an INI file is used, we try to elevate down that path when needed.
-        ${ElevateUAC}
+        !if "${UpdateChannel}" == "orangefox-win8-11"
+          ${If} "$INSTDIR" != "$LOCALAPPDATA\Programs\${BrandFullName}"
+            ${ElevateUAC}
+          ${EndIf}
+        !else
+          ${ElevateUAC}
+        !endif
       ${EndIf}
 
       Pop $R4

@@ -107,7 +107,18 @@ xpcshell_cert.script = "gen_cert_header.py:create_header"
 dep1_cert.script = "gen_cert_header.py:create_header"
 dep2_cert.script = "gen_cert_header.py:create_header"
 
-if CONFIG["MOZ_UPDATE_CHANNEL"] in ("beta", "release", "esr"):
+if CONFIG["MOZ_APP_NAME"] == "orangefox":
+    if not CONFIG["MOZ_VERIFY_MAR_SIGNATURE"]:
+        error("OrangeFox requires signed MAR updates")
+    if (
+        CONFIG["MAR_CHANNEL_ID"] != "orangefox-win8-11"
+        or CONFIG["ACCEPTED_MAR_CHANNEL_IDS"] != "orangefox-win8-11"
+    ):
+        error("OrangeFox requires its own MAR channel")
+    cert = "/browser/branding/orangefox/update/orangefox-win8-11-mar.der"
+    primary_cert.inputs += [cert]
+    secondary_cert.inputs += [cert]
+elif CONFIG["MOZ_UPDATE_CHANNEL"] in ("beta", "release", "esr"):
     primary_cert.inputs += ["release_primary.der"]
     secondary_cert.inputs += ["release_secondary.der"]
 elif CONFIG["MOZ_UPDATE_CHANNEL"] in (

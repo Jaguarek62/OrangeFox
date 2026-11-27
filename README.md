@@ -12,14 +12,14 @@ an official Mozilla product.
 
 ## Updating OrangeFox
 
-In a build with the GitHub updater, open **Help → About OrangeFox** and select
-**Check for updates**. When a newer compatible beta is available, select
-**Download update** and then **Open installer**. Keep your current
-installation folder in the installer. The updater checks the download before
-you open it.
+OrangeFox checks GitHub for updates automatically. It downloads a signed
+update in the background and can finish installing it when you next restart
+the browser. Open **Help → About OrangeFox** to check the update status.
+An installation in Program Files may ask you for Windows administrator approval.
 
-Existing builds without this option can download the installer from
-[OrangeFox Releases](https://github.com/Jaguarek62/OrangeFox/releases).
+Older builds need a one-time installation from
+[OrangeFox Releases](https://github.com/Jaguarek62/OrangeFox/releases) to
+receive automatic updates.
 
 ## Branches
 
@@ -59,7 +59,7 @@ included; see [OrangeBlock source information](orangefox/third_party/orangeblock
 
 Follow the upstream [Windows build prerequisites](https://firefox-source-docs.mozilla.org/setup/windows_build.html)
 and use a MozillaBuild shell. The checked-in configuration selects OrangeFox
-branding, `obj-orangefox`, an offline installer and a disabled automatic updater.
+branding, `obj-orangefox`, an offline installer and automatic updates.
 
 From the checkout root in that shell:
 
