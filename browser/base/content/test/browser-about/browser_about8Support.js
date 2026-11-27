@@ -186,6 +186,9 @@ add_task(async function test_beta_diagnostics_notice_and_switch() {
   const url = "https://diagnostics.example.org/v1/reports";
   const sandbox = sinon.createSandbox();
   let initialized = false;
+  await SpecialPowers.pushPrefEnv({
+    set: [["orangefox.diagnostics.enabled", true]],
+  });
   try {
     sandbox.stub(OrangeFoxDiagnostics, "_directory").returns(directory);
     defaults.setStringPref(pref, url);
@@ -271,5 +274,6 @@ add_task(async function test_beta_diagnostics_notice_and_switch() {
     defaults.setStringPref(pref, originalEndpoint);
     sandbox.restore();
     await IOUtils.remove(directory, { recursive: true });
+    await SpecialPowers.popPrefEnv();
   }
 });

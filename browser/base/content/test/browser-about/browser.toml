@@ -1,4 +1,5 @@
 [DEFAULT]
+prefs = ["orangefox.diagnostics.enabled=false"]
 support-files = [
   "head.js",
   "slow_loading_page.sjs",
