@@ -1,2 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<updates xmlns="http://www.mozilla.org/2005/app-update"/>
+<?xml version='1.0' encoding='utf-8'?>
+<updates xmlns="http://www.mozilla.org/2005/app-update">
+  <update type="minor" appVersion="162.0a1" displayVersion="0.1.0-beta.3" buildID="20261127131438" detailsURL="https://github.com/Jaguarek62/OrangeFox/releases/tag/win8-11-v0.1.0-beta.3">
+    <patch type="complete" URL="https://github.com/Jaguarek62/OrangeFox/releases/download/win8-11-v0.1.0-beta.3/OrangeFox-0.1.0-beta.3-win8.1-11-x64.complete.mar" size="115362833" />
+  </update>
+</updates>
