@@ -72,9 +72,10 @@ def main():
         subprocess.run(
             [
                 "bash",
-                str(ROOT / "tools/update-packaging/make_full_update.sh"),
+                (ROOT / "tools/update-packaging/make_full_update.sh").as_posix(),
                 unsigned.as_posix(),
                 args.package.resolve().as_posix(),
+                "orangefox",
             ],
             env=os.environ
             | {
