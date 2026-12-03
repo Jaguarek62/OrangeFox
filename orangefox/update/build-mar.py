@@ -41,11 +41,14 @@ def main():
         return ini
 
     app = read_ini("application.ini")["App"]
+    gecko = read_ini("platform.ini")["Build"]
     settings = read_ini("update-settings.ini")["Settings"]
     with ZipFile(args.package / "omni.ja") as omni:
         locale = omni.read("default.locale").decode("ascii").strip()
     if (
         app["Name"] != "OrangeFox"
+        or gecko["Milestone"].partition(".")[0] != "162"
+        or gecko["BuildID"] != app["BuildID"]
         or not re.fullmatch(r"[0-9]{14}", app["BuildID"])
         or settings["ACCEPTED_MAR_CHANNEL_IDS"] != CHANNEL
         or not (args.package / "updater.exe").is_file()
