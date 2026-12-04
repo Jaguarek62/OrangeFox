@@ -30,6 +30,7 @@
 #include "mozilla/LoadInfo.h"
 #include "mozilla/NullPrincipal.h"
 #include "mozilla/PerfStats.h"
+#include "mozilla/Preferences.h"
 #include "mozilla/ProfilerDumpOrCrash.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ScopeExit.h"
@@ -43,6 +44,7 @@
 #include "mozilla/Telemetry.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/ToString.h"
+#include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/ClientInfo.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/NavigatorLogin.h"
@@ -137,6 +139,7 @@
 #include "nsNetUtil.h"
 #include "nsPrintfCString.h"
 #include "nsQueryObject.h"
+#include "nsReadableUtils.h"
 #include "nsStreamUtils.h"
 #include "nsString.h"
 #include "nsStringStream.h"
@@ -244,6 +247,52 @@ void AccumulateCacheHitTelemetry(
   nsLiteralCString label = CacheDispositionToTelemetryLabel(hitOrMiss);
   glean::http::cache_disposition.Get(key, label).Add();
   glean::http::cache_disposition.Get("ALL"_ns, label).Add();
+}
+
+// A profile rule is tied to the destination host, not to the tab, and stays
+// in the parent process. The document UA is read from the final request
+// header by Navigator; it is not looked up a second time in a content process.
+static bool GetSiteUserAgent(nsIURI* aURI, nsILoadInfo* aLoadInfo,
+                             nsACString& aUserAgent) {
+  // Do not touch non-document browser services or worker requests without a
+  // browsing context. The caller has already checked the HTTP RFP target.
+  RefPtr<dom::BrowsingContext> browsingContext;
+  if (NS_FAILED(aLoadInfo->GetTargetBrowsingContext(
+          getter_AddRefs(browsingContext))) ||
+      !browsingContext || !browsingContext->IsContent() ||
+      !(aURI->SchemeIs("http") || aURI->SchemeIs("https"))) {
+    return false;
+  }
+
+  nsAutoCString globalOverride;
+  if (NS_SUCCEEDED(Preferences::GetCString("general.useragent.override",
+                                          globalOverride))) {
+    return false;
+  }
+
+  nsAutoCString host;
+  if (NS_FAILED(aURI->GetAsciiHost(host)) || host.IsEmpty() ||
+      host.Length() > 254) {
+    return false;
+  }
+  ToLowerCase(host);
+  if (host.Last() == '.') {
+    host.Truncate(host.Length() - 1);
+  }
+  nsAutoCString pref("orangefox.compat.siteUserAgent.");
+  pref.Append(host);
+  if (NS_FAILED(Preferences::GetCString(pref.get(), aUserAgent)) ||
+      aUserAgent.IsEmpty() || aUserAgent.Length() > 512 ||
+      aUserAgent.First() == ' ' || aUserAgent.Last() == ' ') {
+    return false;
+  }
+  // prefs.js/about:config can bypass the Settings dialog's validation.
+  for (const unsigned char ch : aUserAgent) {
+    if (ch < 0x20 || ch > 0x7e) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // Computes and returns a SHA1 hash of the input buffer. The input buffer
@@ -7890,10 +7939,21 @@ nsHttpChannel::AsyncOpen(nsIStreamListener* aListener) {
   // Note that we don't recalculate the header if it has been modified since the
   // channel was created because we want to preserve the modified header.
   if (!LoadIsUserAgentHeaderModified()) {
+    const bool resistFingerprinting = nsContentUtils::ShouldResistFingerprinting(
+        this, RFPTarget::HttpUserAgent);
+    nsCString siteUserAgent;
+    const bool useSiteRule =
+        !resistFingerprinting &&
+        StaticPrefs::network_http_orangefox_site_user_agent_enabled() &&
+        !nsContentUtils::ShouldResistFingerprinting(
+            this, RFPTarget::NavigatorUserAgent) &&
+        GetSiteUserAgent(mURI, mLoadInfo, siteUserAgent);
+    // Keep this an automatic header. LOAD_REPLACE starts a new calculation
+    // for the redirect's destination, so a rule does not follow other hosts.
     rv = mRequestHead.SetHeader(
         nsHttp::User_Agent,
-        gHttpHandler->UserAgent(nsContentUtils::ShouldResistFingerprinting(
-            this, RFPTarget::HttpUserAgent)),
+        useSiteRule ? static_cast<const nsACString&>(siteUserAgent)
+                    : gHttpHandler->UserAgent(resistFingerprinting),
         false, nsHttpHeaderArray::eVarietyRequestEnforceDefault);
     MOZ_ASSERT(NS_SUCCEEDED(rv));
   }

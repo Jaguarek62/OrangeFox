@@ -818,6 +818,28 @@ support-share-ideas =
 
 ## General Section - Performance
 
+# Advanced network compatibility used only for user-configured sites.
+orangefox-site-ua-settings =
+    .label = Advanced: User-Agent exceptions
+    .description = Use a custom browser identification string for an exact website host.
+orangefox-site-ua-window =
+    .title = User-Agent exceptions
+orangefox-site-ua-dialog =
+    .buttonlabelaccept = Close
+orangefox-site-ua-description = Rules stay in this profile and apply to new requests to the exact host. Add subdomains individually. Other hosts keep the default User-Agent. Reload affected pages after a change. Some background workers may still report the default. An existing global override or fingerprinting protection can take precedence. Do not enter credentials.
+orangefox-site-ua-enable = Enable website User-Agent exceptions
+orangefox-site-ua-list = Saved hosts
+orangefox-site-ua-new = Add a host…
+orangefox-site-ua-host = Website hostname
+orangefox-site-ua-value = User-Agent string
+orangefox-site-ua-save = Save rule
+orangefox-site-ua-remove = Remove rule
+orangefox-site-ua-invalid-host = Enter a hostname such as example.com, without a scheme, port, path, wildcard, or IP address.
+orangefox-site-ua-invalid-value = Enter a nonempty User-Agent of up to 512 printable ASCII characters without line breaks.
+orangefox-site-ua-changed = Saved. Reload affected pages for the change to take effect.
+orangefox-site-ua-saved-disabled = Rule saved. Enable exceptions and reload the affected pages to use it.
+orangefox-site-ua-write-error = Could not save the setting. It may be locked.
+
 performance-group =
   .label = Performance
 

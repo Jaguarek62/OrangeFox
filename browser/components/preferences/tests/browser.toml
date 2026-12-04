@@ -50,6 +50,9 @@ skip-if = [
 
 ["browser_colors_dialog.js"]
 
+["browser_site_user_agent.js"]
+support-files = ["file_site_user_agent.sjs"]
+
 ["browser_extension_controlled.js"]
 skip-if = [
   "true", # Bug 2084686 this will require significant changes to work with SRD UI

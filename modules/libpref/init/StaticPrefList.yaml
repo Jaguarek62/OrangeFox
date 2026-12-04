@@ -15301,6 +15301,13 @@
 
 # Include an origin header on non-GET and non-HEAD requests regardless of CORS.
 # 0=never send, 1=send when same-origin only, 2=always send.
+# Exact-host compatibility overrides stored in this profile. A disabled
+# switch avoids host/pref lookups on requests with no configured rules.
+- name: network.http.orangefox-site-user-agent.enabled
+  type: bool
+  value: false
+  mirror: always
+
 - name: network.http.sendOriginHeader
   type: uint32_t
   value: 2

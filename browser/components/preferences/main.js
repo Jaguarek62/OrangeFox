@@ -156,6 +156,14 @@ Preferences.addSetting({
   },
 });
 
+Preferences.addSetting({
+  id: "orangeFoxSiteUserAgent",
+  onUserClick: () =>
+    gSubDialog.open(
+      "chrome://browser/content/preferences/dialogs/siteUserAgent.xhtml"
+    ),
+});
+
 // AI Control pref settings
 Preferences.addSetting({
   id: "aiControlDefault",

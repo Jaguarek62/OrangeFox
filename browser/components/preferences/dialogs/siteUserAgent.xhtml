@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<?csp default-src chrome:; style-src chrome: 'unsafe-inline'; ?>
+
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        xmlns:html="http://www.w3.org/1999/xhtml"
+        data-l10n-id="orangefox-site-ua-window" data-l10n-attrs="title"
+        style="min-width: 38em">
+  <dialog buttons="accept" data-l10n-id="orangefox-site-ua-dialog"
+          data-l10n-attrs="buttonlabelaccept">
+    <linkset>
+      <html:link rel="stylesheet" href="chrome://global/skin/global.css"/>
+      <html:link rel="stylesheet" href="chrome://browser/skin/preferences/preferences.css"/>
+      <html:link rel="localization" href="browser/preferences/preferences.ftl"/>
+    </linkset>
+    <script src="chrome://browser/content/preferences/dialogs/siteUserAgent.js"/>
+    <description data-l10n-id="orangefox-site-ua-description"/>
+    <html:form id="siteUserAgentForm">
+      <html:div>
+        <html:label><html:input type="checkbox" id="siteUserAgentEnabled"/>
+          <html:span data-l10n-id="orangefox-site-ua-enable"/></html:label>
+      </html:div>
+      <html:div>
+        <html:label for="siteUserAgentList" data-l10n-id="orangefox-site-ua-list"/>
+        <html:select id="siteUserAgentList"/>
+      </html:div>
+      <html:div>
+        <html:label for="siteUserAgentHost" data-l10n-id="orangefox-site-ua-host"/>
+        <html:input id="siteUserAgentHost" type="text" maxlength="254"
+                    placeholder="example.com" spellcheck="false" autocomplete="off"/>
+      </html:div>
+      <html:div>
+        <html:label for="siteUserAgentValue" data-l10n-id="orangefox-site-ua-value"/>
+        <html:textarea id="siteUserAgentValue" rows="3" cols="55" maxlength="512"
+                       spellcheck="false" autocomplete="off"/>
+      </html:div>
+      <html:button id="siteUserAgentSave" type="submit"
+                   data-l10n-id="orangefox-site-ua-save"/>
+      <html:button id="siteUserAgentRemove" type="button" disabled="disabled"
+                   data-l10n-id="orangefox-site-ua-remove"/>
+    </html:form>
+    <html:p id="siteUserAgentStatus" role="status" hidden="hidden"/>
+  </dialog>
+</window>

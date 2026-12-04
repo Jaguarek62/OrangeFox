@@ -749,6 +749,11 @@ SettingGroupManager.registerGroups({
     supportPage: "prefs-connection-settings",
     items: [
       {
+        id: "orangeFoxSiteUserAgent",
+        l10nId: "orangefox-site-ua-settings",
+        control: "moz-box-button",
+      },
+      {
         id: "connectionSettings",
         l10nId: "network-proxy-connection-settings2",
         control: "moz-box-button",
