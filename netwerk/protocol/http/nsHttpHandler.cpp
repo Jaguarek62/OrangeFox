@@ -1057,13 +1057,15 @@ void nsHttpHandler::BuildUserAgent() {
   mUserAgent += '/';
   mUserAgent += mProductSub;
 
-  bool isFirefox = mAppName.EqualsLiteral("Firefox");
-  if (isFirefox || mCompatFirefoxEnabled) {
+  // OrangeFox uses the standard Firefox UA token without appending its brand.
+  const bool useFirefoxTokenOnly = mAppName.EqualsLiteral("Firefox") ||
+                                   mAppName.EqualsLiteral("OrangeFox");
+  if (useFirefoxTokenOnly || mCompatFirefoxEnabled) {
     // "Firefox/x.y" (compatibility) app token
     mUserAgent += ' ';
     mUserAgent += mCompatFirefox;
   }
-  if (!isFirefox) {
+  if (!useFirefoxTokenOnly) {
     // App portion
     mUserAgent += ' ';
     mUserAgent += mAppName;

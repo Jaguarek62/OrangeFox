@@ -58,6 +58,45 @@
     is(response2.headers.get("Result-User-Agent"), 'custom-ua/20.0',
        "The user-agent is the custom UA");
   });
+
+  add_task(async function testOrangeFoxDefaultUserAgent() {
+    const { appinfo, sysinfo } = SpecialPowers.Services;
+    if (appinfo.name !== "OrangeFox" || appinfo.OS !== "WINNT") {
+      return;
+    }
+
+    let kernelVersion;
+    try {
+      kernelVersion = sysinfo.getPropertyAsACString("kernelVersion");
+    } catch {
+      kernelVersion = sysinfo.getPropertyAsACString("version");
+    }
+    const version = appinfo.platformVersion.split(".")[0] + ".0";
+
+    for (const compat of [true, false]) {
+      await SpecialPowers.pushPrefEnv({
+        set: [["general.useragent.compatMode.firefox", compat]],
+      });
+      try {
+        const response = await fetch("file_explicit_user_agent.sjs", {
+          cache: "no-store",
+        });
+        const ua = response.headers.get("Result-User-Agent");
+        is(ua, navigator.userAgent, "Default HTTP and navigator UA agree");
+        ok(
+          ua?.startsWith("Mozilla/5.0 (Windows NT " + kernelVersion + "; "),
+          "The Windows NT token reports the actual kernel"
+        );
+        ok(
+          ua?.endsWith("rv:" + version + ") Gecko/20100101 Firefox/" + version),
+          "Only the normal Firefox application token is emitted"
+        );
+      } finally {
+        await SpecialPowers.popPrefEnv();
+      }
+    }
+  });
+
 </script>
 </pre>
 </body>
