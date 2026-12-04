@@ -41,14 +41,47 @@ add_task(function checkRuleInput() {
   }
 });
 
-async function readBoth(url) {
-  return BrowserTestUtils.withNewTab(url, browser =>
-    SpecialPowers.spawn(browser, [], () => ({
-      header: content.document.body.textContent.trim(),
-      navigator: content.navigator.userAgent,
-      firstHop: new content.URL(content.location.href).searchParams.get("from"),
-    }))
+async function readBoth(url, observeWorker = false) {
+  const result = await BrowserTestUtils.withNewTab(url, browser =>
+    SpecialPowers.spawn(browser, [observeWorker], async workerProbe => {
+      const currentURL = new content.URL(content.location.href);
+      const observation = {
+        header: content.document.body.textContent.trim(),
+        navigator: content.navigator.userAgent,
+        firstHop: currentURL.searchParams.get("from"),
+      };
+      if (workerProbe) {
+        currentURL.search = "?dedicated-worker";
+        const worker = new content.Worker(currentURL.href);
+        try {
+          observation.worker = await new Promise((resolve, reject) => {
+            worker.addEventListener("message", event => resolve(event.data), {
+              once: true,
+            });
+            worker.addEventListener(
+              "error",
+              () => reject(new Error("Dedicated Worker UA probe failed")),
+              { once: true }
+            );
+          });
+        } finally {
+          worker.terminate();
+        }
+      }
+      return observation;
+    })
   );
+  if (observeWorker) {
+    Assert.ok(result.worker?.header, "Worker HTTP user agent was observed");
+    Assert.ok(result.worker?.navigator, "Dedicated Worker.navigator was observed");
+    // Record actual behavior; do not assume Window.navigator and
+    // Worker.navigator use the same Gecko context.
+    info(
+      new URL(url).hostname + new URL(url).search + ": Worker HTTP UA=" +
+      result.worker.header + "; Worker.navigator UA=" + result.worker.navigator
+    );
+  }
+  return result;
 }
 
 function assertAligned(result, expected, message) {
@@ -69,13 +102,13 @@ add_task(async function exactDomainAndRedirects() {
       OVERRIDE,
       "Matching host with Vary: User-Agent"
     );
-    assertAligned(await readBoth(MATCH), OVERRIDE, "Matching host");
-    assertAligned(await readBoth(CONTROL), normal, "Control host");
+    assertAligned(await readBoth(MATCH, true), OVERRIDE, "Matching host");
+    assertAligned(await readBoth(CONTROL, true), normal, "Control host");
     assertAligned(await readBoth(SUBDOMAIN), normal, "Subdomain is not implicit");
-    let result = await readBoth(MATCH + "?redirect-to-control");
+    let result = await readBoth(MATCH + "?redirect-to-control", true);
     Assert.equal(result.firstHop, OVERRIDE, "Matching first hop receives the rule");
     assertAligned(result, normal, "Redirect out of match");
-    result = await readBoth(CONTROL + "?redirect-to-match");
+    result = await readBoth(CONTROL + "?redirect-to-match", true);
     Assert.equal(result.firstHop, normal, "Unmatched first hop receives default");
     assertAligned(result, OVERRIDE, "Redirect into match");
 

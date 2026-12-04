@@ -19,6 +19,15 @@ function handleRequest(request, response) {
     response.setHeader("Cache-Control", "no-store");
     return;
   }
+  if (request.queryString == "dedicated-worker") {
+    response.setHeader("Content-Type", "text/javascript; charset=utf-8");
+    response.setHeader("Cache-Control", "no-store");
+    response.write(
+      "postMessage({ header: " + JSON.stringify(agent) +
+      ", navigator: navigator.userAgent });"
+    );
+    return;
+  }
   response.setHeader("Content-Type", "text/plain; charset=utf-8");
   response.setHeader("Vary", "User-Agent");
   response.setHeader("Cache-Control", "public, max-age=600");
