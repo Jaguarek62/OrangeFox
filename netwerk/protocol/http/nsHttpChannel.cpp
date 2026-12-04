@@ -287,7 +287,8 @@ static bool GetSiteUserAgent(nsIURI* aURI, nsILoadInfo* aLoadInfo,
     return false;
   }
   // prefs.js/about:config can bypass the Settings dialog's validation.
-  for (const unsigned char ch : aUserAgent) {
+  for (uint32_t i = 0; i < aUserAgent.Length(); ++i) {
+    const auto ch = static_cast<unsigned char>(aUserAgent.CharAt(i));
     if (ch < 0x20 || ch > 0x7e) {
       return false;
     }
